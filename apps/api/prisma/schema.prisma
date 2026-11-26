@@ -1,0 +1,1208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrganizationType {
+  GOVERNMENT
+  PRODUCER
+  COLLECTOR
+  TRANSPORTER
+  TREATMENT_FACILITY
+  RECYCLER
+  DISPOSAL_FACILITY
+  INTERMEDIARY
+}
+
+enum ApprovalStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum EnterpriseRole {
+  ORGANIZATION_OWNER
+  ORGANIZATION_ADMIN
+  WASTE_MANAGER
+  PRODUCER
+  COLLECTOR
+  TRANSPORTER
+  TREATMENT_OPERATOR
+  VIEWER
+  DRIVER
+}
+
+enum GovernmentRole {
+  SUPER_ADMIN
+  GOVERNMENT_ADMIN
+  REGIONAL_ADMIN
+  INSPECTOR
+  REGULATORY_OFFICER
+  REPORTING_OFFICER
+}
+
+enum MemberStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum AuthorizationStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  REVOKED
+}
+
+enum WasteCodeStatus {
+  ACTIVE
+  DEPRECATED
+  DRAFT
+}
+
+enum CatalogRuleScope {
+  GLOBAL
+  CATEGORY
+  SUBCATEGORY
+  WASTE_CODE
+  TREATMENT_METHOD
+}
+
+enum ManifestStatus {
+  DRAFT
+  SUBMITTED
+  PRODUCER_CONFIRMED
+  TRANSPORTER_ASSIGNED
+  COLLECTED
+  IN_TRANSIT
+  RECEIVED
+  PARTIALLY_RECEIVED
+  TREATMENT_IN_PROGRESS
+  TREATMENT_COMPLETED
+  CLOSED
+  REJECTED
+  CANCELLED
+  INCIDENT_REPORTED
+  RETURNED
+}
+
+enum ManifestEventType {
+  ManifestCreated
+  ManifestSubmitted
+  ProducerConfirmed
+  TransporterAssigned
+  WasteCollected
+  TransportDeparted
+  WasteReceived
+  PartialReceptionRecorded
+  TreatmentStarted
+  TreatmentCompleted
+  ManifestClosed
+  WasteRejected
+  IncidentReported
+  WasteReturned
+  ManifestCancelled
+}
+
+enum ConfirmationType {
+  AUTHENTICATED_CONFIRMATION
+  DOCUMENT_ACKNOWLEDGEMENT
+  PHYSICAL_SIGNATURE_RECORD
+  EXTERNAL_PROVIDER
+}
+
+enum CollectionPlanStatus {
+  PLANNED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  CLOSED
+}
+
+enum TransportAssignmentStatus {
+  ASSIGNED
+  DEPARTED
+  DELIVERED
+  CANCELLED
+}
+
+enum FacilityOperatingStatus {
+  ACTIVE
+  TEMPORARILY_CLOSED
+  CLOSED
+}
+
+enum TreatmentStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum DocumentType {
+  MANIFEST
+  TRANSPORT_DOCUMENT
+  TREATMENT_CERTIFICATE
+  AUTHORIZATION
+  INSPECTION_REPORT
+  SUPPORTING_ATTACHMENT
+  OTHER
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  AVAILABLE
+  ARCHIVED
+}
+
+enum NotificationType {
+  AUTHENTICATION
+  MANIFEST_STATUS
+  PENDING_CONFIRMATION
+  COLLECTION_REMINDER
+  TRANSPORT_INCIDENT
+  TREATMENT_COMPLETED
+  AUTHORIZATION_EXPIRY
+  INSPECTION
+  SYSTEM
+}
+
+enum AuditAction {
+  LOGIN
+  LOGOUT
+  LOGIN_FAILED
+  PASSWORD_RESET
+  USER_CREATED
+  USER_UPDATED
+  PERMISSION_CHANGED
+  ORGANIZATION_CREATED
+  ORGANIZATION_UPDATED
+  ORGANIZATION_APPROVED
+  ESTABLISHMENT_CREATED
+  ESTABLISHMENT_UPDATED
+  MEMBERSHIP_CREATED
+  MEMBERSHIP_UPDATED
+  CATALOG_CREATED
+  CATALOG_UPDATED
+  MANIFEST_CREATED
+  MANIFEST_UPDATED
+  MANIFEST_TRANSITION
+  COLLECTION_CREATED
+  COLLECTION_UPDATED
+  TRANSPORT_CREATED
+  TRANSPORT_UPDATED
+  DRIVER_CREATED
+  DRIVER_UPDATED
+  VEHICLE_CREATED
+  VEHICLE_UPDATED
+  GPS_RECORDED
+  INCIDENT_CREATED
+  INCIDENT_UPDATED
+  DOCUMENT_UPLOADED
+  DOCUMENT_DOWNLOADED
+  INSPECTION_CREATED
+  INSPECTION_UPDATED
+  GOVERNMENT_INTERVENTION
+}
+
+enum InspectionStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum FindingSeverity {
+  INFO
+  MINOR
+  MAJOR
+  CRITICAL
+}
+
+enum FindingStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  CLOSED
+}
+
+enum CorrectiveActionStatus {
+  REQUESTED
+  IN_PROGRESS
+  COMPLETED
+  VERIFIED
+  OVERDUE
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+  DEAD_LETTER
+}
+
+model User {
+  id                    String                     @id @default(uuid())
+  email                 String                     @unique
+  firstName             String
+  lastName              String
+  phone                 String?
+  locale                String                     @default("fr")
+  status                UserStatus                 @default(ACTIVE)
+  passwordHash          String
+  tokenVersion          Int                        @default(0)
+  emailVerifiedAt       DateTime?
+  lastLoginAt           DateTime?
+  deletedAt             DateTime?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  sessions              Session[]
+  passwordResets        PasswordResetToken[]
+  sentInvitations       Invitation[]               @relation("InvitationSender")
+  memberships           OrganizationMember[]
+  governmentRoles       GovernmentRoleAssignment[]
+  createdManifests      Manifest[]                 @relation("ManifestCreator")
+  actors                ManifestEvent[]
+  confirmations         ManifestConfirmation[]
+  collectionEvents      CollectionEvent[]
+  transportEvents       TransportEvent[]
+  incidentEvents        IncidentEvent[]
+  incidents             Incident[]
+  uploadedDocuments     Document[]
+  notifications         Notification[]
+  auditLogs             AuditLog[]
+  driverProfile         DriverProfile?
+  inspections           InspectionReport[]
+  correctiveActions     CorrectiveAction[]         @relation("CorrectiveActionAssignee")
+  receptionRecords      ReceptionRecord[]
+  treatmentOperations   TreatmentOperation[]
+  treatmentCertificates TreatmentCertificate[]
+}
+
+model Session {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  familyId         String
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([familyId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Invitation {
+  id             String           @id @default(uuid())
+  email          String
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  roles          EnterpriseRole[]
+  invitedById    String
+  invitedBy      User             @relation("InvitationSender", fields: [invitedById], references: [id])
+  tokenHash      String           @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([organizationId, email])
+}
+
+model GovernmentRoleAssignment {
+  id             String         @id @default(uuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           GovernmentRole
+  nationalAccess Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  scopes         RegionScope[]
+
+  @@index([userId, role])
+}
+
+model RegionScope {
+  id               String                   @id @default(uuid())
+  roleAssignmentId String
+  roleAssignment   GovernmentRoleAssignment @relation(fields: [roleAssignmentId], references: [id], onDelete: Cascade)
+  governorate      String
+  delegation       String?
+  createdAt        DateTime                 @default(now())
+
+  @@unique([roleAssignmentId, governorate, delegation])
+}
+
+model Organization {
+  id                     String                 @id @default(uuid())
+  legalName              String
+  registrationIdentifier String                 @unique
+  type                   OrganizationType
+  addressLine1           String
+  addressLine2           String?
+  city                   String
+  governorate            String
+  delegation             String
+  postalCode             String?
+  country                String                 @default("TN")
+  phone                  String?
+  email                  String?
+  website                String?
+  responsibleName        String
+  approvalStatus         ApprovalStatus         @default(PENDING)
+  rejectedReason         String?
+  isDemo                 Boolean                @default(false)
+  deletedAt              DateTime?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  establishments         Establishment[]
+  members                OrganizationMember[]
+  invitations            Invitation[]
+  authorizations         AuthorizationRecord[]
+  producerManifests      Manifest[]             @relation("ProducerOrganization")
+  transporterManifests   Manifest[]             @relation("TransporterOrganization")
+  collectionPlans        CollectionPlan[]
+  collectionAssignments  CollectionAssignment[]
+  transportAssignments   TransportAssignment[]
+  vehicles               Vehicle[]
+  drivers                DriverProfile[]
+  treatmentFacility      TreatmentFacility?
+  documents              Document[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  incidents              Incident[]
+  inspections            InspectionReport[]
+
+  @@index([approvalStatus, createdAt])
+  @@index([governorate, delegation])
+}
+
+model Establishment {
+  id                   String                @id @default(uuid())
+  organizationId       String
+  organization         Organization          @relation(fields: [organizationId], references: [id])
+  name                 String
+  code                 String
+  type                 String
+  addressLine1         String
+  addressLine2         String?
+  city                 String
+  governorate          String
+  delegation           String
+  phone                String?
+  email                String?
+  activities           String[]              @default([])
+  operatingUntil       DateTime?
+  isDemo               Boolean               @default(false)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  producerManifests    Manifest[]            @relation("ProducerEstablishment")
+  transporterManifests Manifest[]            @relation("TransporterEstablishment")
+  authorizations       AuthorizationRecord[]
+  collectionPlans      CollectionPlan[]
+  treatmentFacility    TreatmentFacility?
+
+  @@unique([organizationId, code])
+  @@index([organizationId, governorate])
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roles          EnterpriseRole[]
+  status         MemberStatus     @default(ACTIVE)
+  joinedAt       DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+}
+
+model AuthorizationRecord {
+  id               String              @id @default(uuid())
+  organizationId   String
+  organization     Organization        @relation(fields: [organizationId], references: [id])
+  establishmentId  String?
+  establishment    Establishment?      @relation(fields: [establishmentId], references: [id])
+  type             String
+  reference        String
+  issuingAuthority String
+  validFrom        DateTime?
+  validTo          DateTime?
+  status           AuthorizationStatus @default(DRAFT)
+  documentId       String?
+  isDemo           Boolean             @default(false)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@unique([organizationId, type, reference])
+  @@index([status, validTo])
+}
+
+model WasteCategory {
+  id            String             @id @default(uuid())
+  code          String             @unique
+  nameFr        String
+  nameEn        String
+  nameAr        String
+  parentId      String?
+  parent        WasteCategory?     @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children      WasteCategory[]    @relation("CategoryHierarchy")
+  subcategories WasteSubcategory[]
+  isDemo        Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model WasteSubcategory {
+  id         String            @id @default(uuid())
+  categoryId String
+  category   WasteCategory     @relation(fields: [categoryId], references: [id])
+  code       String
+  nameFr     String
+  nameEn     String
+  nameAr     String
+  isDemo     Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  wasteCodes WasteCode[]
+  treatments TreatmentMethod[]
+
+  @@unique([categoryId, code])
+}
+
+model WasteHazardClassification {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  labelFr     String
+  labelEn     String
+  labelAr     String
+  description String?
+  isDemo      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  wasteCodes  WasteCode[]
+}
+
+model WasteProperty {
+  id          String              @id @default(uuid())
+  code        String              @unique
+  labelFr     String
+  labelEn     String
+  labelAr     String
+  description String?
+  wasteCodes  WasteCodeProperty[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model WasteCode {
+  id                     String                     @id @default(uuid())
+  subcategoryId          String?
+  subcategory            WasteSubcategory?          @relation(fields: [subcategoryId], references: [id])
+  hazardClassificationId String?
+  hazardClassification   WasteHazardClassification? @relation(fields: [hazardClassificationId], references: [id])
+  code                   String                     @unique
+  nameFr                 String
+  nameEn                 String
+  nameAr                 String
+  description            String?
+  status                 WasteCodeStatus            @default(DRAFT)
+  isDemo                 Boolean                    @default(true)
+  source                 String                     @default("DEMO")
+  properties             WasteCodeProperty[]
+  manifests              Manifest[]
+  facilityAuthorizations FacilityAuthorizedWaste[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+
+  @@index([subcategoryId, status])
+}
+
+model WasteCodeProperty {
+  wasteCodeId String
+  propertyId  String
+  wasteCode   WasteCode     @relation(fields: [wasteCodeId], references: [id], onDelete: Cascade)
+  property    WasteProperty @relation(fields: [propertyId], references: [id])
+
+  @@id([wasteCodeId, propertyId])
+}
+
+model CatalogRule {
+  id            String           @id @default(uuid())
+  code          String
+  version       Int
+  nameFr        String
+  nameEn        String
+  nameAr        String
+  description   String?
+  scope         CatalogRuleScope
+  targetId      String?
+  ruleConfig    Json
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  isActive      Boolean          @default(true)
+  isDemo        Boolean          @default(true)
+  source        String           @default("DEMO")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([code, version])
+  @@index([scope, targetId, isActive])
+  @@index([effectiveFrom, effectiveTo])
+}
+
+model MeasurementUnit {
+  code      String   @id
+  labelFr   String
+  labelEn   String
+  labelAr   String
+  dimension String
+  precision Int      @default(2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TreatmentMethod {
+  id            String               @id @default(uuid())
+  code          String               @unique
+  nameFr        String
+  nameEn        String
+  nameAr        String
+  category      String
+  subcategoryId String?
+  subcategory   WasteSubcategory?    @relation(fields: [subcategoryId], references: [id])
+  isActive      Boolean              @default(true)
+  isDemo        Boolean              @default(false)
+  manifests     Manifest[]
+  operations    TreatmentOperation[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model Manifest {
+  id                         String                 @id @default(uuid())
+  reference                  String                 @unique
+  producerOrganizationId     String
+  producerOrganization       Organization           @relation("ProducerOrganization", fields: [producerOrganizationId], references: [id])
+  producerEstablishmentId    String
+  producerEstablishment      Establishment          @relation("ProducerEstablishment", fields: [producerEstablishmentId], references: [id])
+  wasteCodeId                String
+  wasteCode                  WasteCode              @relation(fields: [wasteCodeId], references: [id])
+  description                String
+  quantity                   Decimal                @db.Decimal(18, 4)
+  unitCode                   String
+  packagingInfo              String?
+  collectionDate             DateTime?
+  transporterOrganizationId  String?
+  transporterOrganization    Organization?          @relation("TransporterOrganization", fields: [transporterOrganizationId], references: [id])
+  transporterEstablishmentId String?
+  transporterEstablishment   Establishment?         @relation("TransporterEstablishment", fields: [transporterEstablishmentId], references: [id])
+  vehicleId                  String?
+  vehicle                    Vehicle?               @relation(fields: [vehicleId], references: [id])
+  destinationFacilityId      String?
+  destinationFacility        TreatmentFacility?     @relation("DestinationFacility", fields: [destinationFacilityId], references: [id])
+  expectedTreatmentMethodId  String?
+  expectedTreatmentMethod    TreatmentMethod?       @relation(fields: [expectedTreatmentMethodId], references: [id])
+  status                     ManifestStatus         @default(DRAFT)
+  version                    Int                    @default(0)
+  createdById                String
+  createdBy                  User                   @relation("ManifestCreator", fields: [createdById], references: [id])
+  isDemo                     Boolean                @default(false)
+  events                     ManifestEvent[]
+  confirmations              ManifestConfirmation[]
+  collectionPlans            CollectionPlan[]
+  collectionAssignments      CollectionAssignment[]
+  transportAssignments       TransportAssignment[]
+  reception                  ReceptionRecord?
+  treatmentOperations        TreatmentOperation[]
+  documents                  Document[]
+  inspections                InspectionReport[]
+  incidents                  Incident[]
+  createdAt                  DateTime               @default(now())
+  updatedAt                  DateTime               @updatedAt
+
+  @@index([producerOrganizationId, createdAt])
+  @@index([status, createdAt])
+  @@index([transporterOrganizationId, status])
+  @@index([destinationFacilityId, status])
+}
+
+model ManifestEvent {
+  id             String            @id @default(uuid())
+  manifestId     String
+  manifest       Manifest          @relation(fields: [manifestId], references: [id])
+  eventType      ManifestEventType
+  previousStatus ManifestStatus?
+  newStatus      ManifestStatus
+  actorId        String
+  actor          User              @relation(fields: [actorId], references: [id])
+  organizationId String?
+  metadata       Json              @default("{}")
+  idempotencyKey String?
+  createdAt      DateTime          @default(now())
+
+  @@unique([manifestId, idempotencyKey])
+  @@index([manifestId, createdAt])
+}
+
+model ManifestConfirmation {
+  id                  String           @id @default(uuid())
+  manifestId          String
+  manifest            Manifest         @relation(fields: [manifestId], references: [id])
+  actorId             String
+  actor               User             @relation(fields: [actorId], references: [id])
+  organizationId      String
+  type                ConfirmationType
+  statement           String
+  signedAt            DateTime         @default(now())
+  signatureMetadata   Json             @default("{}")
+  verificationHistory Json             @default("[]")
+  createdAt           DateTime         @default(now())
+
+  @@index([manifestId, createdAt])
+}
+
+model CollectionPlan {
+  id              String                 @id @default(uuid())
+  manifestId      String?
+  manifest        Manifest?              @relation(fields: [manifestId], references: [id])
+  organizationId  String
+  organization    Organization           @relation(fields: [organizationId], references: [id])
+  establishmentId String
+  establishment   Establishment          @relation(fields: [establishmentId], references: [id])
+  status          CollectionPlanStatus   @default(PLANNED)
+  scheduledAt     DateTime
+  confirmedAt     DateTime?
+  location        String
+  notes           String?
+  version         Int                    @default(0)
+  isDemo          Boolean                @default(false)
+  createdById     String
+  assignments     CollectionAssignment[]
+  events          CollectionEvent[]
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([organizationId, scheduledAt])
+  @@index([status, scheduledAt])
+}
+
+model CollectionAssignment {
+  id                        String         @id @default(uuid())
+  collectionPlanId          String
+  collectionPlan            CollectionPlan @relation(fields: [collectionPlanId], references: [id])
+  manifestId                String
+  manifest                  Manifest       @relation(fields: [manifestId], references: [id])
+  transporterOrganizationId String
+  transporterOrganization   Organization   @relation(fields: [transporterOrganizationId], references: [id])
+  driverId                  String?
+  driver                    DriverProfile? @relation(fields: [driverId], references: [id])
+  vehicleId                 String?
+  vehicle                   Vehicle?       @relation(fields: [vehicleId], references: [id])
+  gpsLocations              GpsLocation[]
+  status                    String         @default("PLANNED")
+  scheduledAt               DateTime
+  confirmedAt               DateTime?
+  quantity                  Decimal?       @db.Decimal(18, 4)
+  unitCode                  String?
+  version                   Int            @default(0)
+  isDemo                    Boolean        @default(false)
+  idempotencyKey            String?
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
+
+  @@unique([collectionPlanId, idempotencyKey])
+  @@index([transporterOrganizationId, status])
+  @@index([driverId, scheduledAt])
+}
+
+model CollectionEvent {
+  id               String         @id @default(uuid())
+  collectionPlanId String
+  collectionPlan   CollectionPlan @relation(fields: [collectionPlanId], references: [id])
+  assignmentId     String?
+  eventType        String
+  actorId          String
+  actor            User           @relation(fields: [actorId], references: [id])
+  metadata         Json           @default("{}")
+  idempotencyKey   String?
+  createdAt        DateTime       @default(now())
+
+  @@unique([collectionPlanId, idempotencyKey])
+  @@index([collectionPlanId, createdAt])
+}
+
+model DriverProfile {
+  id                    String                 @id @default(uuid())
+  userId                String                 @unique
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId        String
+  organization          Organization           @relation(fields: [organizationId], references: [id])
+  employeeCode          String?
+  licenseNumber         String?
+  licenseExpiry         DateTime?
+  phone                 String?
+  status                String                 @default("ACTIVE")
+  version               Int                    @default(0)
+  isDemo                Boolean                @default(false)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  assignments           TransportAssignment[]
+  collectionAssignments CollectionAssignment[]
+  gpsLocations          GpsLocation[]
+
+  @@unique([organizationId, employeeCode])
+  @@index([organizationId, status])
+}
+
+model Vehicle {
+  id                     String                 @id @default(uuid())
+  organizationId         String
+  organization           Organization           @relation(fields: [organizationId], references: [id])
+  registrationNumber     String                 @unique
+  type                   String
+  capacity               Decimal?               @db.Decimal(18, 4)
+  capacityUnitCode       String?
+  authorizationReference String?
+  authorizationExpiry    DateTime?
+  status                 String                 @default("ACTIVE")
+  version                Int                    @default(0)
+  isDemo                 Boolean                @default(false)
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  manifests              Manifest[]
+  transportAssignments   TransportAssignment[]
+  collectionAssignments  CollectionAssignment[]
+
+  @@index([organizationId, status])
+}
+
+model TransportAssignment {
+  id                        String                    @id @default(uuid())
+  manifestId                String
+  manifest                  Manifest                  @relation(fields: [manifestId], references: [id])
+  transporterOrganizationId String
+  transporterOrganization   Organization              @relation(fields: [transporterOrganizationId], references: [id])
+  driverId                  String
+  driver                    DriverProfile             @relation(fields: [driverId], references: [id])
+  vehicleId                 String
+  vehicle                   Vehicle                   @relation(fields: [vehicleId], references: [id])
+  status                    TransportAssignmentStatus @default(ASSIGNED)
+  departureAt               DateTime?
+  arrivalAt                 DateTime?
+  departureLatitude         Decimal?                  @db.Decimal(10, 7)
+  departureLongitude        Decimal?                  @db.Decimal(10, 7)
+  arrivalLatitude           Decimal?                  @db.Decimal(10, 7)
+  arrivalLongitude          Decimal?                  @db.Decimal(10, 7)
+  deliveredQuantity         Decimal?                  @db.Decimal(18, 4)
+  version                   Int                       @default(0)
+  isDemo                    Boolean                   @default(false)
+  idempotencyKey            String?
+  createdAt                 DateTime                  @default(now())
+  updatedAt                 DateTime                  @updatedAt
+  gpsLocations              GpsLocation[]
+  incidents                 Incident[]
+  events                    TransportEvent[]
+
+  @@unique([manifestId, idempotencyKey])
+  @@index([transporterOrganizationId, status])
+  @@index([driverId, status])
+}
+
+model TransportEvent {
+  id                    String              @id @default(uuid())
+  transportAssignmentId String
+  transportAssignment   TransportAssignment @relation(fields: [transportAssignmentId], references: [id], onDelete: Cascade)
+  eventType             String
+  actorId               String
+  actor                 User                @relation(fields: [actorId], references: [id])
+  metadata              Json                @default("{}")
+  idempotencyKey        String?
+  createdAt             DateTime            @default(now())
+
+  @@unique([transportAssignmentId, idempotencyKey])
+  @@index([transportAssignmentId, createdAt])
+}
+
+model GpsLocation {
+  id                     String                @id @default(uuid())
+  transportAssignmentId  String?
+  transportAssignment    TransportAssignment?  @relation(fields: [transportAssignmentId], references: [id], onDelete: Cascade)
+  collectionAssignmentId String?
+  collectionAssignment   CollectionAssignment? @relation(fields: [collectionAssignmentId], references: [id], onDelete: Cascade)
+  driverId               String
+  driver                 DriverProfile         @relation(fields: [driverId], references: [id])
+  latitude               Decimal               @db.Decimal(10, 7)
+  longitude              Decimal               @db.Decimal(10, 7)
+  accuracyMeters         Decimal?              @db.Decimal(10, 2)
+  recordedAt             DateTime
+  isDemo                 Boolean               @default(false)
+  idempotencyKey         String?
+  createdAt              DateTime              @default(now())
+
+  @@unique([transportAssignmentId, idempotencyKey])
+  @@unique([collectionAssignmentId, idempotencyKey])
+  @@index([transportAssignmentId, recordedAt])
+  @@index([collectionAssignmentId, recordedAt])
+}
+
+model Incident {
+  id                    String               @id @default(uuid())
+  manifestId            String?
+  manifest              Manifest?            @relation(fields: [manifestId], references: [id])
+  transportAssignmentId String?
+  transportAssignment   TransportAssignment? @relation(fields: [transportAssignmentId], references: [id])
+  organizationId        String
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  reportedById          String
+  reportedBy            User                 @relation(fields: [reportedById], references: [id])
+  type                  String
+  description           String
+  severity              IncidentSeverity
+  status                IncidentStatus       @default(OPEN)
+  occurredAt            DateTime
+  resolvedAt            DateTime?
+  resolutionNotes       String?
+  metadata              Json                 @default("{}")
+  version               Int                  @default(0)
+  isDemo                Boolean              @default(false)
+  idempotencyKey        String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  events                IncidentEvent[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status])
+  @@index([manifestId])
+}
+
+model IncidentEvent {
+  id               String   @id @default(uuid())
+  incidentId       String
+  incident         Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  eventType        String
+  actorId          String
+  actor            User     @relation(fields: [actorId], references: [id])
+  metadata         Json     @default("{}")
+  idempotencyKey   String?
+  createdAt        DateTime @default(now())
+
+  @@unique([incidentId, idempotencyKey])
+  @@index([incidentId, createdAt])
+}
+
+model TreatmentFacility {
+  id                   String                    @id @default(uuid())
+  organizationId       String                    @unique
+  organization         Organization              @relation(fields: [organizationId], references: [id])
+  establishmentId      String                    @unique
+  establishment        Establishment             @relation(fields: [establishmentId], references: [id])
+  facilityType         String
+  processingCapacity   Decimal?                  @db.Decimal(18, 4)
+  capacityUnitCode     String?
+  operatingStatus      FacilityOperatingStatus   @default(ACTIVE)
+  isDemo               Boolean                   @default(false)
+  authorizedWastes     FacilityAuthorizedWaste[]
+  receptions           ReceptionRecord[]
+  treatmentOperations  TreatmentOperation[]
+  destinationManifests Manifest[]                @relation("DestinationFacility")
+  inspections          InspectionReport[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+}
+
+model FacilityAuthorizedWaste {
+  id          String              @id @default(uuid())
+  facilityId  String
+  facility    TreatmentFacility   @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  wasteCodeId String
+  wasteCode   WasteCode           @relation(fields: [wasteCodeId], references: [id])
+  validFrom   DateTime?
+  validTo     DateTime?
+  status      AuthorizationStatus @default(DRAFT)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([facilityId, wasteCodeId])
+}
+
+model ReceptionRecord {
+  id               String            @id @default(uuid())
+  manifestId       String            @unique
+  manifest         Manifest          @relation(fields: [manifestId], references: [id])
+  facilityId       String
+  facility         TreatmentFacility @relation(fields: [facilityId], references: [id])
+  receivedAt       DateTime
+  receivedQuantity Decimal           @db.Decimal(18, 4)
+  acceptedQuantity Decimal           @db.Decimal(18, 4)
+  rejectedQuantity Decimal           @default(0) @db.Decimal(18, 4)
+  unitCode         String
+  acceptedById     String
+  acceptedBy       User              @relation(fields: [acceptedById], references: [id])
+  notes            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model TreatmentOperation {
+  id                  String                  @id @default(uuid())
+  manifestId          String
+  manifest            Manifest                @relation(fields: [manifestId], references: [id])
+  facilityId          String
+  facility            TreatmentFacility       @relation(fields: [facilityId], references: [id])
+  receptionId         String?
+  methodId            String
+  method              TreatmentMethod         @relation(fields: [methodId], references: [id])
+  treatmentDate       DateTime
+  processedQuantity   Decimal                 @db.Decimal(18, 4)
+  unitCode            String
+  residualQuantity    Decimal?                @db.Decimal(18, 4)
+  residualUnitCode    String?
+  status              TreatmentStatus         @default(PLANNED)
+  evidenceDocumentIds String[]                @default([])
+  createdById         String
+  createdBy           User                    @relation(fields: [createdById], references: [id])
+  certificate         TreatmentCertificate?
+  finalDestination    FinalDestinationRecord?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  @@index([facilityId, treatmentDate])
+}
+
+model TreatmentCertificate {
+  id                String             @id @default(uuid())
+  operationId       String             @unique
+  operation         TreatmentOperation @relation(fields: [operationId], references: [id])
+  certificateNumber String             @unique
+  issuedAt          DateTime
+  issuedById        String
+  issuedBy          User               @relation(fields: [issuedById], references: [id])
+  documentId        String?
+  metadata          Json               @default("{}")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model FinalDestinationRecord {
+  id              String             @id @default(uuid())
+  operationId     String             @unique
+  operation       TreatmentOperation @relation(fields: [operationId], references: [id])
+  destinationName String
+  destinationType String
+  address         String
+  quantity        Decimal            @db.Decimal(18, 4)
+  unitCode        String
+  notes           String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+model Document {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  manifestId     String?
+  manifest       Manifest?      @relation(fields: [manifestId], references: [id])
+  type           DocumentType
+  version        Int            @default(1)
+  name           String
+  mimeType       String
+  sizeBytes      Int
+  objectKey      String         @unique
+  checksum       String?
+  status         DocumentStatus @default(UPLOADED)
+  metadata       Json           @default("{}")
+  uploadedById   String
+  uploadedBy     User           @relation(fields: [uploadedById], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([organizationId, type, createdAt])
+  @@index([manifestId])
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization?    @relation(fields: [organizationId], references: [id])
+  type           NotificationType
+  title          String
+  body           String
+  data           Json             @default("{}")
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid())
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  availableAt   DateTime     @default(now())
+  processedAt   DateTime?
+  lastError     String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, availableAt])
+}
+
+model AuditLog {
+  id             String        @id @default(uuid())
+  action         AuditAction
+  entityType     String
+  entityId       String?
+  actorId        String?
+  actor          User?         @relation(fields: [actorId], references: [id])
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  metadata       Json          @default("{}")
+  ipAddress      String?
+  userAgent      String?
+  correlationId  String?
+  createdAt      DateTime      @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model InspectionReport {
+  id             String              @id @default(uuid())
+  reference      String              @unique
+  inspectorId    String
+  inspector      User                @relation(fields: [inspectorId], references: [id])
+  organizationId String?
+  organization   Organization?       @relation(fields: [organizationId], references: [id])
+  manifestId     String?
+  manifest       Manifest?           @relation(fields: [manifestId], references: [id])
+  facilityId     String?
+  facility       TreatmentFacility?  @relation(fields: [facilityId], references: [id])
+  status         InspectionStatus    @default(DRAFT)
+  scheduledAt    DateTime?
+  completedAt    DateTime?
+  summary        String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  findings       InspectionFinding[]
+
+  @@index([inspectorId, status])
+  @@index([organizationId, createdAt])
+}
+
+model InspectionFinding {
+  id                String             @id @default(uuid())
+  reportId          String
+  report            InspectionReport   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  category          String
+  severity          FindingSeverity
+  description       String
+  ruleReference     String?
+  status            FindingStatus      @default(OPEN)
+  correctiveActions CorrectiveAction[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([reportId, severity])
+}
+
+model CorrectiveAction {
+  id           String                 @id @default(uuid())
+  findingId    String
+  finding      InspectionFinding      @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  description  String
+  assignedToId String?
+  assignedTo   User?                  @relation("CorrectiveActionAssignee", fields: [assignedToId], references: [id])
+  dueAt        DateTime?
+  status       CorrectiveActionStatus @default(REQUESTED)
+  completedAt  DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  @@index([findingId, status])
+}
+
+model SuspiciousActivityRule {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String
+  ruleConfig  Json
+  enabled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model WorkflowTransition {
+  id                   String            @id @default(uuid())
+  fromStatus           ManifestStatus?
+  toStatus             ManifestStatus
+  action               String
+  requiredPermission   String
+  requiredRelationship String
+  eventType            ManifestEventType
+  enabled              Boolean           @default(true)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  @@unique([fromStatus, toStatus, action])
+}
