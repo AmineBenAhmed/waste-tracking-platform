@@ -4,10 +4,16 @@ import {
   assignTransporterActionSchema,
   createCatalogRuleSchema,
   createGpsLocationSchema,
+  createCorrectiveActionSchema,
   createIncidentSchema,
+  createInspectionFindingSchema,
+  createInspectionReportSchema,
   createManifestSchema,
   createWasteCodeSchema,
+  correctiveActionActionSchemas,
+  findingActionSchemas,
   incidentFilterSchema,
+  inspectionFilterSchema,
   manifestFilterSchema,
   paginationSchema,
   transportActionSchemas,
@@ -112,4 +118,22 @@ test('incidents require a linked record and hide demo records by default', () =>
   assert.equal(createIncidentSchema.safeParse(base).success, false);
   assert.equal(createIncidentSchema.safeParse({ ...base, manifestId }).success, true);
   assert.equal(incidentFilterSchema.parse({}).includeDemo, false);
+});
+
+test('inspections require a target and hide demo records by default', () => {
+  const organizationId = '0e7d0d25-2e8e-4d0a-9b05-9d3cb61b8660';
+  assert.equal(createInspectionReportSchema.safeParse({ summary: 'Site review' }).success, false);
+  assert.equal(createInspectionReportSchema.safeParse({ organizationId, summary: 'Site review' }).success, true);
+  assert.equal(inspectionFilterSchema.parse({}).includeDemo, false);
+});
+
+test('inspection actions require versions and corrective action metadata defaults', () => {
+  assert.equal(findingActionSchemas.acknowledge!.safeParse({ version: 1 }).success, true);
+  assert.equal(findingActionSchemas.resolve!.safeParse({}).success, false);
+  assert.equal(correctiveActionActionSchemas.verify!.safeParse({ version: 1 }).success, true);
+  assert.equal(
+    createInspectionFindingSchema.safeParse({ category: 'DOCUMENTATION', severity: 'MINOR', description: 'Missing attachment' }).success,
+    true,
+  );
+  assert.equal(createCorrectiveActionSchema.safeParse({ description: 'Upload attachment' }).success, true);
 });

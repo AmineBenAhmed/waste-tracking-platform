@@ -6,6 +6,8 @@ import { AuthGate } from './auth/AuthGate';
 import { AppShell } from './components/AppShell';
 import { CatalogPage } from './pages/CatalogPage';
 import { Dashboard } from './pages/Dashboard';
+import { FindingsPage } from './pages/FindingsPage';
+import { InspectionsPage } from './pages/InspectionsPage';
 import { LoginPage } from './pages/LoginPage';
 import { ManifestPage } from './pages/ManifestPage';
 import { OperationsPage } from './pages/OperationsPage';
@@ -50,8 +52,8 @@ export default function App() {
             <Route path="/transport" element={<OperationsPage section="transport" />} />
             <Route path="/facilities" element={<TreatmentPage mode="oversight" view="facilities" />} />
             <Route path="/treatments" element={<TreatmentPage mode="oversight" view="treatments" />} />
-            <Route path="/inspections" element={<Placeholder title={t('inspections')} />} />
-            <Route path="/findings" element={<Placeholder title={t('findings')} />} />
+            <Route path="/inspections" element={<InspectionsPage />} />
+            <Route path="/findings" element={<FindingsPage />} />
             <Route path="/authorizations" element={<Placeholder title={t('authorizations')} />} />
             <Route path="/documents" element={<Placeholder title={t('documents')} />} />
             <Route path="/notifications" element={<Placeholder title={t('notifications')} />} />

@@ -1141,12 +1141,30 @@ model InspectionReport {
   scheduledAt    DateTime?
   completedAt    DateTime?
   summary        String?
+  isDemo         Boolean             @default(false)
+  version        Int                 @default(0)
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   findings       InspectionFinding[]
+  events         InspectionEvent[]
 
   @@index([inspectorId, status])
   @@index([organizationId, createdAt])
+}
+
+model InspectionFindingCategory {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  nameFr      String
+  nameEn      String
+  nameAr      String
+  description String?
+  isActive    Boolean  @default(true)
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, isDemo])
 }
 
 model InspectionFinding {
@@ -1158,6 +1176,8 @@ model InspectionFinding {
   description       String
   ruleReference     String?
   status            FindingStatus      @default(OPEN)
+  isDemo            Boolean            @default(false)
+  version           Int                @default(0)
   correctiveActions CorrectiveAction[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -1175,10 +1195,33 @@ model CorrectiveAction {
   dueAt        DateTime?
   status       CorrectiveActionStatus @default(REQUESTED)
   completedAt  DateTime?
+  isDemo       Boolean                @default(false)
+  version      Int                    @default(0)
   createdAt    DateTime               @default(now())
   updatedAt    DateTime               @updatedAt
 
   @@index([findingId, status])
+}
+
+model InspectionEvent {
+  id             String       @id @default(uuid())
+  entityType     String
+  entityId       String
+  reportId       String?
+  report         InspectionReport? @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  eventType      String
+  previousStatus String?
+  newStatus      String?
+  actorId        String
+  organizationId String?
+  metadata       Json         @default("{}")
+  idempotencyKey String?
+  scopeId        String?
+  createdAt      DateTime     @default(now())
+
+  @@unique([entityType, entityId, idempotencyKey])
+  @@unique([entityType, scopeId, idempotencyKey])
+  @@index([reportId, createdAt])
 }
 
 model SuspiciousActivityRule {

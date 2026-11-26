@@ -4,13 +4,17 @@ import {
   catalogRuleScopes,
   collectionAssignmentStatuses,
   collectionPlanStatuses,
+  correctiveActionStatuses,
   driverStatuses,
   enterpriseRoles,
   facilityOperatingStatuses,
+  findingSeverities,
+  findingStatuses,
   governmentRoles,
   incidentSeverities,
   incidentStatuses,
   incidentTypes,
+  inspectionStatuses,
   locales,
   manifestStatuses,
   memberStatuses,
@@ -678,6 +682,121 @@ export const treatmentEventFilterSchema = paginationSchema.extend({
   includeDemo: booleanQuery.default(false),
 });
 
+const inspectionActionMetadataSchema = z.object({
+  notes: z.string().min(3).max(2000).optional(),
+});
+
+export const createInspectionReportSchema = z
+  .object({
+    organizationId: z.string().uuid().optional(),
+    manifestId: z.string().uuid().optional(),
+    facilityId: z.string().uuid().optional(),
+    scheduledAt: z.string().datetime().optional(),
+    summary: z.string().min(3).max(4000).optional(),
+    metadata: inspectionActionMetadataSchema.default({}),
+  })
+  .refine(
+    (value) => Boolean(value.organizationId) || Boolean(value.manifestId) || Boolean(value.facilityId),
+    { message: 'An inspection must reference an organization, manifest, or facility' },
+  );
+
+export const inspectionFilterSchema = paginationSchema.extend({
+  organizationId: z.string().uuid().optional(),
+  manifestId: z.string().uuid().optional(),
+  facilityId: z.string().uuid().optional(),
+  status: z.enum(inspectionStatuses).optional(),
+  sort: z.enum(['createdAt:desc', 'createdAt:asc']).default('createdAt:desc'),
+  includeDemo: booleanQuery.default(false),
+});
+
+export const inspectionFindingCategoryFilterSchema = z.object({
+  includeDemo: booleanQuery.default(false),
+});
+
+export const createInspectionFindingSchema = z.object({
+  category: z.string().regex(/^[A-Z][A-Z0-9_]{1,99}$/),
+  severity: z.enum(findingSeverities),
+  description: z.string().min(3).max(4000),
+  ruleReference: z.string().min(1).max(200).optional(),
+  metadata: inspectionActionMetadataSchema.default({}),
+});
+
+export const inspectionFindingFilterSchema = paginationSchema.extend({
+  reportId: z.string().uuid().optional(),
+  severity: z.enum(findingSeverities).optional(),
+  status: z.enum(findingStatuses).optional(),
+  includeDemo: booleanQuery.default(false),
+});
+
+const inspectionActionSchema = z.object({
+  version: z.number().int().min(0),
+  metadata: inspectionActionMetadataSchema.default({}),
+});
+
+export const inspectionActionSchemas: Record<string, z.ZodTypeAny> = {
+  schedule: inspectionActionSchema,
+  start: inspectionActionSchema,
+  complete: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+  cancel: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+};
+
+export const findingActionSchemas: Record<string, z.ZodTypeAny> = {
+  acknowledge: inspectionActionSchema,
+  resolve: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+  close: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+  reopen: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+};
+
+export const createCorrectiveActionSchema = z.object({
+  description: z.string().min(3).max(4000),
+  assignedToId: z.string().uuid().optional(),
+  dueAt: z.string().datetime().optional(),
+  metadata: inspectionActionMetadataSchema.default({}),
+});
+
+export const correctiveActionFilterSchema = paginationSchema.extend({
+  findingId: z.string().uuid().optional(),
+  status: z.enum(correctiveActionStatuses).optional(),
+  includeDemo: booleanQuery.default(false),
+});
+
+export const correctiveActionActionSchemas: Record<string, z.ZodTypeAny> = {
+  start: inspectionActionSchema,
+  complete: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+  verify: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+  reopen: inspectionActionSchema.extend({
+    metadata: inspectionActionMetadataSchema.extend({ notes: z.string().min(3).max(2000) }).default({ notes: 'Action recorded' }),
+  }),
+};
+
+export const inspectionEventFilterSchema = paginationSchema.extend({
+  reportId: z.string().uuid(),
+  entityType: z.enum([
+    'inspection',
+    'inspection-create',
+    'finding',
+    'finding-create',
+    'corrective-action',
+    'corrective-action-create',
+  ]).optional(),
+  sort: z.enum(['createdAt:desc', 'createdAt:asc']).default('createdAt:desc'),
+  includeDemo: booleanQuery.default(false),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
@@ -739,3 +858,12 @@ export type TreatmentOperationFilterInput = z.infer<typeof treatmentOperationFil
 export type TreatmentCertificateFilterInput = z.infer<typeof treatmentCertificateFilterSchema>;
 export type FinalDestinationFilterInput = z.infer<typeof finalDestinationFilterSchema>;
 export type TreatmentEventFilterInput = z.infer<typeof treatmentEventFilterSchema>;
+export type CreateInspectionReportInput = z.infer<typeof createInspectionReportSchema>;
+export type InspectionFilterInput = z.infer<typeof inspectionFilterSchema>;
+export type CreateInspectionFindingInput = z.infer<typeof createInspectionFindingSchema>;
+export type InspectionFindingFilterInput = z.infer<typeof inspectionFindingFilterSchema>;
+export type InspectionFindingCategoryFilterInput = z.infer<typeof inspectionFindingCategoryFilterSchema>;
+export type InspectionActionInput = z.infer<typeof inspectionActionSchema>;
+export type CreateCorrectiveActionInput = z.infer<typeof createCorrectiveActionSchema>;
+export type CorrectiveActionFilterInput = z.infer<typeof correctiveActionFilterSchema>;
+export type InspectionEventFilterInput = z.infer<typeof inspectionEventFilterSchema>;

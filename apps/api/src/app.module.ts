@@ -15,6 +15,7 @@ import { AccessModule } from './identity/access/access.module';
 import { JwtAuthGuard } from './identity/access/jwt-auth.guard';
 import { PermissionsGuard } from './identity/access/permissions.guard';
 import { IdentityModule } from './identity/identity.module';
+import { InspectionsModule } from './inspections/inspections.module';
 import { ManifestsModule } from './manifests/manifests.module';
 import { OperationsModule } from './operations/operations.module';
 import { OrganizationsModule } from './organizations/organizations.module';
@@ -44,6 +45,7 @@ import { TreatmentModule } from './treatment/treatment.module';
     ManifestsModule,
     OperationsModule,
     TreatmentModule,
+    InspectionsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

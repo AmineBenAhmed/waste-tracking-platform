@@ -8,13 +8,19 @@ import {
   createCollectionPlanFrom,
   createDriverFrom,
   createGpsLocationFrom,
+  createCorrectiveActionFrom,
+  createFindingFrom,
   createIncidentFrom,
+  createInspectionFrom,
   createManifestFrom,
   createTransportAssignmentFrom,
   createVehicleFrom,
   createWasteCodeFrom,
   executeCollectionActionFrom,
+  executeCorrectiveActionFrom,
+  executeFindingActionFrom,
   executeIncidentActionFrom,
+  executeInspectionActionFrom,
   executeManifestActionFrom,
   executeTransportActionFrom,
   fetchCatalogRulesFrom,
@@ -26,7 +32,11 @@ import {
   fetchFinalDestinationsFrom,
   fetchGpsLocationsFrom,
   fetchHealthFrom,
+  fetchCorrectiveActionsFrom,
+  fetchFindingsFrom,
   fetchIncidentsFrom,
+  fetchInspectionFindingCategoriesFrom,
+  fetchInspectionsFrom,
   fetchManifestEventsFrom,
   fetchReceptionsFrom,
   fetchManifestFrom,
@@ -137,6 +147,47 @@ export const fetchTreatmentCertificates = (params: Parameters<typeof fetchTreatm
 export const fetchFinalDestinations = (params: Parameters<typeof fetchFinalDestinationsFrom>[1] = {}) => fetchFinalDestinationsFrom(api, params);
 export const fetchTreatmentEvents = (params: Parameters<typeof fetchTreatmentEventsFrom>[1] = {}) => fetchTreatmentEventsFrom(api, params);
 
+export const fetchInspectionFindingCategories = (
+  params: Parameters<typeof fetchInspectionFindingCategoriesFrom>[1] = {},
+) => fetchInspectionFindingCategoriesFrom(api, params);
+export const fetchInspections = (params: Parameters<typeof fetchInspectionsFrom>[1] = {}) => fetchInspectionsFrom(api, params);
+export const createInspection = (
+  input: Parameters<typeof createInspectionFrom>[1],
+  idempotencyKey?: string,
+) => createInspectionFrom(api, input, idempotencyKey);
+export const executeInspectionAction = (
+  id: string,
+  action: string,
+  input: Parameters<typeof executeInspectionActionFrom>[3],
+  idempotencyKey?: string,
+) => executeInspectionActionFrom(api, id, action, input, idempotencyKey);
+
+export const fetchFindings = (params: Parameters<typeof fetchFindingsFrom>[1] = {}) => fetchFindingsFrom(api, params);
+export const createFinding = (
+  reportId: string,
+  input: Parameters<typeof createFindingFrom>[2],
+  idempotencyKey?: string,
+) => createFindingFrom(api, reportId, input, idempotencyKey);
+export const executeFindingAction = (
+  id: string,
+  action: string,
+  input: Parameters<typeof executeFindingActionFrom>[3],
+  idempotencyKey?: string,
+) => executeFindingActionFrom(api, id, action, input, idempotencyKey);
+
+export const fetchCorrectiveActions = (params: Parameters<typeof fetchCorrectiveActionsFrom>[1] = {}) => fetchCorrectiveActionsFrom(api, params);
+export const createCorrectiveAction = (
+  findingId: string,
+  input: Parameters<typeof createCorrectiveActionFrom>[2],
+  idempotencyKey?: string,
+) => createCorrectiveActionFrom(api, findingId, input, idempotencyKey);
+export const executeCorrectiveAction = (
+  id: string,
+  action: string,
+  input: Parameters<typeof executeCorrectiveActionFrom>[3],
+  idempotencyKey?: string,
+) => executeCorrectiveActionFrom(api, id, action, input, idempotencyKey);
+
 export type {
   CatalogListResponse,
   CatalogQuery,
@@ -147,6 +198,9 @@ export type {
   CollectionPlanItem,
   CreateCatalogRuleInput,
   CreateCollectionAssignmentInput,
+  CreateCorrectiveActionPayload,
+  CreateInspectionFindingPayload,
+  CreateInspectionReportPayload,
   CreateCollectionPlanInput,
   CreateDriverInput,
   CreateGpsLocationInput,
@@ -159,6 +213,9 @@ export type {
   EstablishmentItem,
   GpsLocationItem,
   IncidentItem,
+  InspectionActionPayload,
+  InspectionList,
+  InspectionQuery,
   ManifestEventItem,
   ManifestEventsResponse,
   ManifestItem,

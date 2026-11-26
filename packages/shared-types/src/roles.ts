@@ -77,9 +77,11 @@ export const permissions = [
 export type Permission = (typeof permissions)[number];
 
 export const enterpriseRolePermissions: Record<EnterpriseRole, readonly Permission[]> = {
-  ORGANIZATION_OWNER: permissions,
+  ORGANIZATION_OWNER: permissions.filter(
+    (p) => p !== 'inspection:read' && p !== 'inspection:manage',
+  ),
   ORGANIZATION_ADMIN: permissions.filter(
-    (p) => p !== 'system:manage' && p !== 'regulatory:manage',
+    (p) => p !== 'system:manage' && p !== 'regulatory:manage' && p !== 'inspection:read' && p !== 'inspection:manage',
   ),
   WASTE_MANAGER: [
     'organization:read',

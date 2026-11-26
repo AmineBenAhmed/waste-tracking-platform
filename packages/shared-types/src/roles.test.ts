@@ -31,3 +31,14 @@ test('operational actors have collection, transport and incident permissions', (
   assert.ok(enterpriseRolePermissions.DRIVER.includes('incident:manage'));
   assert.ok(governmentRolePermissions.INSPECTOR.includes('incident:manage'));
 });
+
+test('inspections are manageable by inspectors and regional admins only', () => {
+  assert.ok(governmentRolePermissions.INSPECTOR.includes('inspection:read'));
+  assert.ok(governmentRolePermissions.INSPECTOR.includes('inspection:manage'));
+  assert.ok(governmentRolePermissions.REGIONAL_ADMIN.includes('inspection:manage'));
+  assert.ok(governmentRolePermissions.REGULATORY_OFFICER.includes('inspection:read'));
+  assert.equal(governmentRolePermissions.REGULATORY_OFFICER.includes('inspection:manage'), false);
+  assert.equal(enterpriseRolePermissions.ORGANIZATION_OWNER.includes('inspection:manage'), false);
+  assert.equal(enterpriseRolePermissions.ORGANIZATION_ADMIN.includes('inspection:manage'), false);
+  assert.equal(enterpriseRolePermissions.PRODUCER.includes('inspection:read'), false);
+});

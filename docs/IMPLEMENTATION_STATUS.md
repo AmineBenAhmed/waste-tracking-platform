@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: Phase 6 completed and reviewed; Phase 7 not started.
+Last updated: Phase 7 completed and reviewed; Phase 8 not started.
 
 ## Technical assessment
 
@@ -104,6 +104,17 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Added demo filtering, permission gating, deterministic UI idempotency keys, treatment method picker, and distinct government facilities/treatments views.
 - Added shared treatment types/schemas, treatment method API client helper, DEMO fixtures, frontend component tests, and API e2e coverage.
 
+### Phase 7
+- Added `InspectionsModule` with scoped inspection report, finding, corrective action, and event endpoints.
+- Added inspection state machines with validated actions, optimistic concurrency, stale-version `409`, report closure invariants, and corrective-action verification gates.
+- Added tenant/geographic authorization for inspection targets, findings, and actions, with inspector/regional-admin management permissions and read-only regulatory access.
+- Added idempotent create/action replay backed by `InspectionEvent` scopes, request fingerprints, and scoped replay reads; reused keys with changed payloads return `409`.
+- Added transactional append-only inspection events, audit logs, and outbox events for every inspection mutation.
+- Added configurable finding categories with seeded translations and demo/production separation; demo records remain hidden from default lists.
+- Added government inspection and finding screens with permission-gated forms, translated status/action labels, unique per-operation idempotency keys, and non-demo category selection.
+- Added shared inspection types/schemas, role tests, API client helpers, DEMO inspector/report/finding/action fixtures, frontend component tests, and API e2e coverage.
+- Added Prisma migrations for inspection tables, finding categories, event report relations, and event idempotency scopes.
+
 ### Phase 1 strict review
 - Fixed: `API_PREFIX` was hard-coded instead of environment-driven.
 - Fixed: `.env.example` lacked `POSTGRES_PORT` / `REDIS_PORT` used by Compose on hosts with occupied default ports.
@@ -171,12 +182,27 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Verified `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run prisma:seed`, and `npm run test:e2e --workspace @wtp/api` all pass after the fixes.
 - Remaining: inspections, dashboards, RLS, immutable-table triggers, outbox relay worker, browser-level Playwright smoke, and dependency upgrades remain later phases.
 
+### Phase 7 strict review
+- Fixed missing `PrismaModule` / `AccessModule` imports that prevented `InspectionsModule` from resolving `PrismaService`.
+- Fixed enterprise admins inheriting inspection permissions; enterprise create replay now receives `403` while government inspectors retain scoped access.
+- Fixed action-name to status mapping so `start`, `complete`, `verify`, and `reopen` transitions no longer fail against enum names.
+- Fixed replay to return the original entity instead of re-running mutations, with scope revalidation and idempotency scope IDs for finding/corrective-action creates.
+- Fixed closed-report mutation guards so findings and actions cannot be added or changed after completion/cancellation.
+- Fixed optimistic version conflicts to return `409` instead of `404` for stale inspection, finding, and corrective-action updates.
+- Fixed closure races by locking report/finding rows inside mutation transactions before rechecking invariants.
+- Fixed UI idempotency keys to use random per-operation UUIDs instead of deterministic hashes that collided across users and refetches.
+- Fixed event entity-type filtering to include create events, removed internal fingerprint hashes from event responses, and made `reportId` required for event queries.
+- Fixed raw free-text categories by adding a configurable, localized finding-category table with demo/production validation and a government selector.
+- Fixed corrective-action `reopen` transition and missing status badge styles.
+- Verified `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run prisma:seed`, and `npm run test:e2e --workspace @wtp/api` all pass after the fixes.
+- Remaining: dashboards, RLS, immutable-table triggers, outbox relay worker, browser-level Playwright smoke, and dependency upgrades remain later phases.
+
 ## Known issues / risks
 
 - Requirements much broader than a single session; later phases will be implemented incrementally and marked honestly.
 - All regulatory details remain unvalidated; demo data must never feed production statistics.
 - PostgreSQL RLS, immutable-table triggers and the outbox relay worker are designed but not implemented.
-- Frontend catalog, manifest, collections, transport operations, and treatment screens are implemented; dashboards beyond system health remain pending phases 7-8.
+- Frontend catalog, manifest, collections, transport operations, treatment, inspection, and finding screens are implemented; dashboards beyond system health remain pending Phase 8.
 - `npm install` reports 28 dependency vulnerabilities (1 low, 14 moderate, 11 high, 2 critical); Phase 9 must review and upgrade.
 - Local `.env` contains the developer-supplied connection string and is gitignored; no credentials are committed.
 
@@ -189,7 +215,8 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Phase 4: `npm run typecheck`, `npm run lint`, `npm test` (23 tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (10 tests passing).
 - Phase 5: `npm run typecheck`, `npm run lint`, `npm test` (18 tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (14 tests passing).
 - Phase 6: `npm run typecheck`, `npm run lint`, `npm test` (37 tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (14 tests passing).
-- Database: migration `20261125212540_init` applied and DEMO seed executed on the configured database; existing tables were dropped by `prisma migrate reset`; Phase 4 re-ran seed to refresh workflow transitions; Phase 5 applied operational migrations and re-ran DEMO seed after deterministic verification; Phase 6 re-ran DEMO seed with treatment fixtures after verification.
+- Phase 7: `npm run typecheck`, `npm run lint`, `npm test` (22 unit/component tests across shared packages, UI, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (16 tests passing); final chain exit code `0`.
+- Database: migration `20261125212540_init` applied and DEMO seed executed on the configured database; existing tables were dropped by `prisma migrate reset`; Phase 4 re-ran seed to refresh workflow transitions; Phase 5 applied operational migrations and re-ran DEMO seed after deterministic verification; Phase 6 re-ran DEMO seed with treatment fixtures; Phase 7 applied `20261126184154_phase7_inspections`, `20261126193133_phase7_finding_categories`, and `20261126200000_phase7_event_scope_id`, then re-ran DEMO seed.
 
 ## Architectural decisions
 
@@ -202,4 +229,4 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 
 ## Next recommended task
 
-Start Phase 7: implement inspections, findings, corrective actions, tests, and frontend screens.
+Start Phase 8: implement dashboards and cross-domain statistics with demo exclusion and verified regulatory assumptions.

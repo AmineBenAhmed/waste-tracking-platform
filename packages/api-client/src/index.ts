@@ -3,12 +3,17 @@ import type {
   CollectionAssignmentRecord,
   CollectionEventRecord,
   CollectionPlanRecord,
+  CorrectiveActionRecord,
   DriverRecord,
   EnterpriseRole,
   FinalDestinationRecordItem,
   GovernmentRole,
   GpsLocationRecord,
   IncidentRecord,
+  InspectionEventRecord,
+  InspectionFindingCategoryRecord,
+  InspectionFindingRecord,
+  InspectionReportRecord,
   ManifestEventType,
   ManifestStatus,
   Permission,
@@ -723,5 +728,174 @@ export async function fetchFinalDestinationsFrom(api: AxiosInstance, params: Tre
 
 export async function fetchTreatmentEventsFrom(api: AxiosInstance, params: TreatmentQuery = {}): Promise<TreatmentList<TreatmentEventRecord>> {
   const response = await api.get<TreatmentList<TreatmentEventRecord>>('/treatment/events', { params });
+  return response.data;
+}
+
+export interface InspectionQuery extends Record<string, unknown> {
+  page?: number;
+  pageSize?: number;
+  includeDemo?: boolean;
+  organizationId?: string;
+  manifestId?: string;
+  facilityId?: string;
+  findingId?: string;
+  entityType?: string;
+  status?: string;
+  severity?: string;
+  reportId?: string;
+  sort?: 'createdAt:desc' | 'createdAt:asc';
+}
+
+export interface InspectionList<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface CreateInspectionReportPayload {
+  organizationId?: string;
+  manifestId?: string;
+  facilityId?: string;
+  scheduledAt?: string;
+  summary?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CreateInspectionFindingPayload {
+  category: string;
+  severity: string;
+  description: string;
+  ruleReference?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CreateCorrectiveActionPayload {
+  description: string;
+  assignedToId?: string;
+  dueAt?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface InspectionActionPayload {
+  version: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface InspectionFindingCategoryList {
+  items: InspectionFindingCategoryRecord[];
+  total: number;
+}
+
+export async function fetchInspectionFindingCategoriesFrom(
+  api: AxiosInstance,
+  params: { includeDemo?: boolean } = {},
+): Promise<InspectionFindingCategoryList> {
+  const response = await api.get<InspectionFindingCategoryList>('/inspection-finding-categories', { params });
+  return response.data;
+}
+
+export async function fetchInspectionsFrom(api: AxiosInstance, params: InspectionQuery = {}): Promise<InspectionList<InspectionReportRecord>> {
+  const response = await api.get<InspectionList<InspectionReportRecord>>('/inspections', { params });
+  return response.data;
+}
+
+export async function findInspectionFrom(api: AxiosInstance, id: string): Promise<InspectionReportRecord> {
+  const response = await api.get<InspectionReportRecord>(`/inspections/${id}`);
+  return response.data;
+}
+
+export async function createInspectionFrom(
+  api: AxiosInstance,
+  payload: CreateInspectionReportPayload,
+  idempotencyKey?: string,
+): Promise<InspectionReportRecord> {
+  const response = await api.post<InspectionReportRecord>('/inspections', payload, {
+    headers: idempotencyHeaders(idempotencyKey),
+  });
+  return response.data;
+}
+
+export async function executeInspectionActionFrom(
+  api: AxiosInstance,
+  id: string,
+  action: string,
+  payload: InspectionActionPayload,
+  idempotencyKey?: string,
+): Promise<InspectionReportRecord> {
+  const response = await api.post<InspectionReportRecord>(`/inspections/${id}/${action}`, payload, {
+    headers: idempotencyHeaders(idempotencyKey),
+  });
+  return response.data;
+}
+
+export async function fetchFindingsFrom(api: AxiosInstance, params: InspectionQuery = {}): Promise<InspectionList<InspectionFindingRecord>> {
+  const response = await api.get<InspectionList<InspectionFindingRecord>>('/findings', { params });
+  return response.data;
+}
+
+export async function createFindingFrom(
+  api: AxiosInstance,
+  reportId: string,
+  payload: CreateInspectionFindingPayload,
+  idempotencyKey?: string,
+): Promise<InspectionFindingRecord> {
+  const response = await api.post<InspectionFindingRecord>(`/inspections/${reportId}/findings`, payload, {
+    headers: idempotencyHeaders(idempotencyKey),
+  });
+  return response.data;
+}
+
+export async function executeFindingActionFrom(
+  api: AxiosInstance,
+  id: string,
+  action: string,
+  payload: InspectionActionPayload,
+  idempotencyKey?: string,
+): Promise<InspectionFindingRecord> {
+  const response = await api.post<InspectionFindingRecord>(`/findings/${id}/${action}`, payload, {
+    headers: idempotencyHeaders(idempotencyKey),
+  });
+  return response.data;
+}
+
+export async function fetchCorrectiveActionsFrom(
+  api: AxiosInstance,
+  params: InspectionQuery = {},
+): Promise<InspectionList<CorrectiveActionRecord>> {
+  const response = await api.get<InspectionList<CorrectiveActionRecord>>('/corrective-actions', { params });
+  return response.data;
+}
+
+export async function createCorrectiveActionFrom(
+  api: AxiosInstance,
+  findingId: string,
+  payload: CreateCorrectiveActionPayload,
+  idempotencyKey?: string,
+): Promise<CorrectiveActionRecord> {
+  const response = await api.post<CorrectiveActionRecord>(`/findings/${findingId}/corrective-actions`, payload, {
+    headers: idempotencyHeaders(idempotencyKey),
+  });
+  return response.data;
+}
+
+export async function fetchInspectionEventsFrom(
+  api: AxiosInstance,
+  params: InspectionQuery & { reportId: string },
+): Promise<InspectionList<InspectionEventRecord>> {
+  const response = await api.get<InspectionList<InspectionEventRecord>>('/inspection-events', { params });
+  return response.data;
+}
+
+export async function executeCorrectiveActionFrom(
+  api: AxiosInstance,
+  id: string,
+  action: string,
+  payload: InspectionActionPayload,
+  idempotencyKey?: string,
+): Promise<CorrectiveActionRecord> {
+  const response = await api.post<CorrectiveActionRecord>(`/corrective-actions/${id}/${action}`, payload, {
+    headers: idempotencyHeaders(idempotencyKey),
+  });
   return response.data;
 }

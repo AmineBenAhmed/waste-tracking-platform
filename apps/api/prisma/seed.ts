@@ -79,6 +79,35 @@ async function main(): Promise<void> {
     });
   }
 
+  const inspector = await prisma.user.upsert({
+    where: { email: 'inspector@demo.waste.tn' },
+    update: {},
+    create: {
+      email: 'inspector@demo.waste.tn',
+      firstName: 'DEMO',
+      lastName: 'Inspector',
+      passwordHash,
+      locale: 'fr',
+      emailVerifiedAt: new Date(),
+    },
+  });
+
+  const inspectorRoleCount = await prisma.governmentRoleAssignment.count({
+    where: { userId: inspector.id, role: 'INSPECTOR' },
+  });
+  if (inspectorRoleCount === 0) {
+    await prisma.governmentRoleAssignment.create({
+      data: {
+        userId: inspector.id,
+        role: 'INSPECTOR',
+        nationalAccess: false,
+        scopes: {
+          create: [{ governorate: 'Sfax', delegation: 'Sfax Ville' }],
+        },
+      },
+    });
+  }
+
   const producer = await prisma.organization.upsert({
     where: { registrationIdentifier: 'DEMO-PROD-001' },
     update: {},
@@ -657,8 +686,84 @@ async function main(): Promise<void> {
     },
   });
 
+  const findingCategories = [
+    { code: 'DOCUMENTATION', nameFr: 'Documentation', nameEn: 'Documentation', nameAr: 'التوثيق' },
+    { code: 'TRACKING', nameFr: 'Traçabilité', nameEn: 'Traceability', nameAr: 'التتبع' },
+    { code: 'WASTE_CLASSIFICATION', nameFr: 'Classification des déchets', nameEn: 'Waste classification', nameAr: 'تصنيف النفايات' },
+    { code: 'TREATMENT', nameFr: 'Traitement', nameEn: 'Treatment', nameAr: 'المعالجة' },
+    { code: 'TRANSPORT', nameFr: 'Transport', nameEn: 'Transport', nameAr: 'النقل' },
+  ];
+  for (const category of findingCategories) {
+    await prisma.inspectionFindingCategory.upsert({
+      where: { code: category.code },
+      update: { ...category, isActive: true, isDemo: false },
+      create: { ...category, isActive: true, isDemo: false },
+    });
+  }
+  await prisma.inspectionFindingCategory.upsert({
+    where: { code: 'DEMO_DOCUMENTATION' },
+    update: { nameFr: 'DEMO — Documentation', nameEn: 'DEMO — Documentation', nameAr: 'DEMO — التوثيق', isActive: true, isDemo: true },
+    create: { code: 'DEMO_DOCUMENTATION', nameFr: 'DEMO — Documentation', nameEn: 'DEMO — Documentation', nameAr: 'DEMO — التوثيق', isActive: true, isDemo: true },
+  });
+
+  const inspectionDemo = await prisma.inspectionReport.findUnique({
+    where: { reference: 'DEMO-INSPECTION-0001' },
+  });
+  if (!inspectionDemo) {
+    const report = await prisma.inspectionReport.create({
+      data: {
+        reference: 'DEMO-INSPECTION-0001',
+        inspectorId: inspector.id,
+        organizationId: producer.id,
+        status: 'COMPLETED',
+        scheduledAt: new Date('2026-02-05T08:00:00.000Z'),
+        completedAt: new Date('2026-02-05T12:00:00.000Z'),
+        summary: 'DEMO — inspection findings and corrective actions',
+        isDemo: true,
+        version: 2,
+      },
+    });
+    const finding = await prisma.inspectionFinding.create({
+      data: {
+        reportId: report.id,
+        category: 'DEMO_DOCUMENTATION',
+        severity: 'MINOR',
+        description: 'DEMO — missing supporting attachment',
+        ruleReference: 'DEMO-RULE-01',
+        status: 'CLOSED',
+        isDemo: true,
+        version: 2,
+      },
+    });
+    await prisma.correctiveAction.create({
+      data: {
+        findingId: finding.id,
+        description: 'DEMO — upload supporting attachment',
+        assignedToId: producerUser.id,
+        dueAt: new Date('2026-02-10T08:00:00.000Z'),
+        status: 'VERIFIED',
+        completedAt: new Date('2026-02-08T08:00:00.000Z'),
+        isDemo: true,
+        version: 2,
+      },
+    });
+    await prisma.inspectionEvent.create({
+      data: {
+        entityType: 'inspection-create',
+        entityId: report.id,
+        reportId: report.id,
+        eventType: 'InspectionCreated',
+        newStatus: 'DRAFT',
+        actorId: inspector.id,
+        organizationId: producer.id,
+        idempotencyKey: 'DEMO-INSPECTION-0001',
+        metadata: { demo: true },
+      },
+    });
+  }
+
   console.log(`DEMO seed complete. Government organization: ${government.id}. Demo manifest: ${manifest.id}.`);
-  console.log(`DEMO credentials: admin@demo.waste.tn / producer@demo.waste.tn / transporter@demo.waste.tn / facility@demo.waste.tn / driver@demo.waste.tn — password: ${demoPassword}`);
+  console.log(`DEMO credentials: admin@demo.waste.tn / producer@demo.waste.tn / transporter@demo.waste.tn / facility@demo.waste.tn / driver@demo.waste.tn / inspector@demo.waste.tn — password: ${demoPassword}`);
 }
 
 main()

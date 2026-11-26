@@ -17,6 +17,14 @@ const statusStyles: Record<string, string> = {
   CANCELLED: 'bg-red-50 text-red-700',
   INCIDENT_REPORTED: 'bg-red-50 text-red-700',
   RETURNED: 'bg-red-50 text-red-700',
+  SCHEDULED: 'bg-blue-50 text-blue-700',
+  IN_PROGRESS: 'bg-amber-50 text-amber-700',
+  COMPLETED: 'bg-green-50 text-green-700',
+  REQUESTED: 'bg-blue-50 text-blue-700',
+  OVERDUE: 'bg-red-50 text-red-700',
+  VERIFIED: 'bg-green-50 text-green-700',
+  ACKNOWLEDGED: 'bg-blue-50 text-blue-700',
+  RESOLVED: 'bg-green-50 text-green-700',
 };
 
 export function StatusBadge({ status }: { status: ManifestStatus | string }) {
