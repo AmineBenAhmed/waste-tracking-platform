@@ -5,6 +5,8 @@ export const appEnvSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(3000),
   API_PREFIX: z.string().default('api/v1'),
   DATABASE_URL: z.string().min(1),
+  DATABASE_APP_URL: z.preprocess((value) => (value === '' ? undefined : value), z.string().min(1).optional()),
+  RLS_PREFLIGHT_MODE: z.preprocess((value) => (value === '' ? undefined : value), z.enum(['strict', 'warn', 'off']).default('warn')),
   REDIS_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_ACCESS_TTL: z.string().default('15m'),

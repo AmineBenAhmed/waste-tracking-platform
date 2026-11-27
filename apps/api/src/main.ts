@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { readEnv } from './config/app-config';
+import { RlsPreflightService } from './common/prisma/rls-preflight.service';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -32,6 +33,8 @@ async function bootstrap(): Promise<void> {
     .build();
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, swaggerConfig));
 
+  await app.init();
+  await app.get(RlsPreflightService).enforce();
   await app.listen(env.API_PORT);
 }
 

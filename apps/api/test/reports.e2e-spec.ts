@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { withMaintenance } from './maintenance';
 
 jest.setTimeout(90000);
 
@@ -149,11 +150,13 @@ describe('reports overview coverage and exports (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.manifest.deleteMany({ where: { id: { in: manifestIds } } });
-    await prisma.user.deleteMany({ where: { email: { in: [regulatorEmail, producerEmail] } } });
-    await prisma.establishment.deleteMany({ where: { id: establishmentId } });
-    await prisma.organization.deleteMany({ where: { id: organizationId } });
-    await prisma.wasteCode.deleteMany({ where: { id: wasteCodeId } });
+    await withMaintenance(prisma, async (tx) => {
+      await tx.manifest.deleteMany({ where: { id: { in: manifestIds } } });
+      await tx.user.deleteMany({ where: { email: { in: [regulatorEmail, producerEmail] } } });
+      await tx.establishment.deleteMany({ where: { id: establishmentId } });
+      await tx.organization.deleteMany({ where: { id: organizationId } });
+      await tx.wasteCode.deleteMany({ where: { id: wasteCodeId } });
+    });
     await app.close();
   });
 

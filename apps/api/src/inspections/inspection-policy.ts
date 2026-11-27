@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import type { AccessContext } from '../identity/access/access.types';
 import { manifestWhere } from '../manifests/manifest-policy';
 import { treatmentFacilityWhere } from '../treatment/treatment-policy';

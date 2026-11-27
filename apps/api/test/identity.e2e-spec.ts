@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { withMaintenance } from './maintenance';
 
 jest.setTimeout(30000);
 
@@ -54,35 +55,37 @@ describe('identity and organization isolation (e2e)', () => {
 
   afterAll(async () => {
     if (prisma) {
-      const users = await prisma.user.findMany({
-        where: { email: { in: [govEmail, emailA, emailB] } },
-        select: { id: true },
+      await withMaintenance(prisma, async (tx) => {
+        const users = await tx.user.findMany({
+          where: { email: { in: [govEmail, emailA, emailB] } },
+          select: { id: true },
+        });
+        const userIds = users.map((user) => user.id);
+        await tx.outboxEvent.deleteMany({ where: { createdAt: { gte: startedAt } } });
+        await tx.auditLog.deleteMany({
+          where: {
+            OR: [
+              { actorId: { in: userIds } },
+              { organizationId: organizationId ?? '__none__' },
+            ],
+          },
+        });
+        await tx.invitation.deleteMany({ where: { email: { in: [govEmail, emailA, emailB] } } });
+        await tx.organizationMember.deleteMany({
+          where: {
+            OR: [
+              { organizationId: organizationId ?? '__none__' },
+              { organization: { registrationIdentifier: `E2E-${suffix}` } },
+            ],
+          },
+        });
+        await tx.organization.deleteMany({
+          where: {
+            OR: [{ id: organizationId ?? '__none__' }, { registrationIdentifier: `E2E-${suffix}` }],
+          },
+        });
+        await tx.user.deleteMany({ where: { email: { in: [govEmail, emailA, emailB] } } });
       });
-      const userIds = users.map((user) => user.id);
-      await prisma.outboxEvent.deleteMany({ where: { createdAt: { gte: startedAt } } });
-      await prisma.auditLog.deleteMany({
-        where: {
-          OR: [
-            { actorId: { in: userIds } },
-            { organizationId: organizationId ?? '__none__' },
-          ],
-        },
-      });
-      await prisma.invitation.deleteMany({ where: { email: { in: [govEmail, emailA, emailB] } } });
-      await prisma.organizationMember.deleteMany({
-        where: {
-          OR: [
-            { organizationId: organizationId ?? '__none__' },
-            { organization: { registrationIdentifier: `E2E-${suffix}` } },
-          ],
-        },
-      });
-      await prisma.organization.deleteMany({
-        where: {
-          OR: [{ id: organizationId ?? '__none__' }, { registrationIdentifier: `E2E-${suffix}` }],
-        },
-      });
-      await prisma.user.deleteMany({ where: { email: { in: [govEmail, emailA, emailB] } } });
     }
     await app?.close();
   });
@@ -169,11 +172,13 @@ describe('identity and organization isolation (e2e)', () => {
       .send({ email: emailB, roles: ['VIEWER'] })
       .expect(201);
 
-    const events = await prisma.outboxEvent.findMany({
-      where: { aggregateType: 'invitation', eventType: 'invitation.created' },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-    });
+    const events = await withMaintenance(prisma, async (tx) =>
+      tx.outboxEvent.findMany({
+        where: { aggregateType: 'invitation', eventType: 'invitation.created' },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    );
     const invitationToken = events
       .map((event) => event.payload as { email?: string; token?: string })
       .find((payload) => payload.email === emailB)?.token;

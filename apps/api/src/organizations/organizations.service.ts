@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AuditAction, Prisma } from '@prisma/client';
+import { AuditAction, Prisma } from '../generated/prisma/client';
 import argon2 from 'argon2';
 import type {
   CreateEstablishmentInput,

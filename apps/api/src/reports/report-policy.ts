@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import type { ReportScope } from '@wtp/shared-types';
 import type { AccessContext } from '../identity/access/access.types';
 import type { ReportFilterInput } from '@wtp/shared-validation';

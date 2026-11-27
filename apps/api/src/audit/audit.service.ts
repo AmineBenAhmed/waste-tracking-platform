@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AuditAction, Prisma } from '@prisma/client';
+import { AuditAction, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 
 export type AuditClient = PrismaService | Prisma.TransactionClient;

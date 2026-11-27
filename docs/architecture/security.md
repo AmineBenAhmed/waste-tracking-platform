@@ -33,7 +33,7 @@
 
 | Threat | Mitigation |
 |---|---|
-| Tenant data leakage | Mandatory server-side org scoping + tests + planned RLS |
+| Tenant data leakage | Mandatory server-side org scoping + tests + enforced RLS on protected tables |
 | Privilege escalation | Central permission matrix, backend policy checks, token version revocation |
 | Replay/duplicate transitions | Optimistic version + idempotency keys + immutable events |
 | Malicious upload | Private S3, allowlists, scanning hook, signed short-lived URLs |

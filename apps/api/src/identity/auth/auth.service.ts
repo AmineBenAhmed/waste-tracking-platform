@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AuditAction, Prisma } from '@prisma/client';
+import { AuditAction, Prisma } from '../../generated/prisma/client';
 import argon2 from 'argon2';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -14,6 +14,7 @@ import type {
   UpdateProfileInput,
 } from '@wtp/shared-validation';
 import { readEnv } from '../../config/app-config';
+import { DatabaseContextService } from '../../common/prisma/database-context.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../../audit/audit.service';
 import { OutboxService } from '../../common/outbox/outbox.service';
@@ -44,9 +45,14 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly config: ConfigService,
+    private readonly context: DatabaseContextService,
   ) {}
 
   async register(input: RegisterInput, meta: RequestMeta): Promise<AuthTokens> {
+    return this.context.runAsSystem(() => this.registerInternal(input, meta));
+  }
+
+  private async registerInternal(input: RegisterInput, meta: RequestMeta): Promise<AuthTokens> {
     const email = this.normalizeEmail(input.email);
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('Email is already registered');
@@ -81,6 +87,10 @@ export class AuthService {
   }
 
   async login(input: LoginInput, meta: RequestMeta): Promise<AuthTokens> {
+    return this.context.runAsSystem(() => this.loginInternal(input, meta));
+  }
+
+  private async loginInternal(input: LoginInput, meta: RequestMeta): Promise<AuthTokens> {
     const email = this.normalizeEmail(input.email);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.deletedAt || user.status !== 'ACTIVE') {
@@ -111,6 +121,10 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string, meta: RequestMeta): Promise<AuthTokens> {
+    return this.context.runAsSystem(() => this.refreshInternal(refreshToken, meta));
+  }
+
+  private async refreshInternal(refreshToken: string, meta: RequestMeta): Promise<AuthTokens> {
     const session = await this.prisma.session.findUnique({
       where: { refreshTokenHash: this.tokens.hashToken(refreshToken) },
     });
@@ -154,6 +168,10 @@ export class AuthService {
   }
 
   async logout(sessionId: string, meta: RequestMeta): Promise<void> {
+    return this.context.runAsSystem(() => this.logoutInternal(sessionId, meta));
+  }
+
+  private async logoutInternal(sessionId: string, meta: RequestMeta): Promise<void> {
     const session = await this.prisma.session.findUnique({ where: { id: sessionId } });
     if (!session) return;
     await this.prisma.session.update({ where: { id: sessionId }, data: { revokedAt: new Date() } });
@@ -181,6 +199,10 @@ export class AuthService {
   }
 
   async requestPasswordReset(email: string, meta: RequestMeta): Promise<void> {
+    return this.context.runAsSystem(() => this.requestPasswordResetInternal(email, meta));
+  }
+
+  private async requestPasswordResetInternal(email: string, meta: RequestMeta): Promise<void> {
     const normalized = this.normalizeEmail(email);
     const user = await this.prisma.user.findUnique({ where: { email: normalized } });
     if (!user || user.status !== 'ACTIVE') return;
@@ -210,6 +232,10 @@ export class AuthService {
   }
 
   async confirmPasswordReset(input: PasswordResetConfirmInput, meta: RequestMeta): Promise<void> {
+    return this.context.runAsSystem(() => this.confirmPasswordResetInternal(input, meta));
+  }
+
+  private async confirmPasswordResetInternal(input: PasswordResetConfirmInput, meta: RequestMeta): Promise<void> {
     const record = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash: this.tokens.hashToken(input.token) },
     });

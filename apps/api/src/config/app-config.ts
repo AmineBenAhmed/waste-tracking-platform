@@ -6,6 +6,8 @@ const envKeys = [
   'API_PORT',
   'API_PREFIX',
   'DATABASE_URL',
+  'DATABASE_APP_URL',
+  'RLS_PREFLIGHT_MODE',
   'REDIS_URL',
   'JWT_ACCESS_SECRET',
   'JWT_ACCESS_TTL',

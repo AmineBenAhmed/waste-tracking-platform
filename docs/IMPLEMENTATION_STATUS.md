@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: Phase 8 completed and reviewed; Phase 9 not started.
+Last updated: Phase 12 completed and reviewed.
 
 ## Technical assessment
 
@@ -19,7 +19,10 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 | 6 | Reception/treatment, certificates, final destinations | Completed and reviewed |
 | 7 | Inspections, findings, corrective actions | Completed and reviewed |
 | 8 | Dashboards, national statistics, coverage-aware exports | Completed and reviewed |
-| 9 | Hardening, RLS, performance, monitoring, deployment docs | Pending |
+| 9 | Hardening, RLS, outbox relay, monitoring, deployment docs | Completed and reviewed |
+| 10 | Major dependency upgrades, Prisma 7 migration, RLS enforcement planning | Completed and reviewed |
+| 11 | Non-owner RLS enforcement with request-scoped database context | Completed and reviewed |
+| 12 | Production RLS preflight, startup guardrails, and health signal | Completed and reviewed |
 
 ## Completed phases
 
@@ -126,6 +129,43 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Added shared validation tests, government reports/dashboard component tests, enterprise dashboard test updates, and API e2e coverage for permission, scope, demo exclusion, exports, and invalid filters.
 - No new Prisma migration was required; Phase 8 is read-only over existing domain tables.
 
+### Phase 9
+- Added migration `20261127120000_phase9_hardening` with session-aware RLS policies on `ManifestEvent`, `CollectionEvent`, `TransportEvent`, `IncidentEvent`, `InspectionEvent`, `AuditLog`, and `OutboxEvent`.
+- Added PostgreSQL helper functions for current user, national access, organization/manifest/operation/inspection scope, and controlled maintenance mode.
+- Added append-only triggers that reject `UPDATE` / `DELETE` on event, audit, and outbox tables unless `app.maintenance=on` is set in the transaction.
+- Updated DEMO seed and all API e2e cleanup paths to use transaction-local maintenance mode so append-only history remains immutable during normal operation.
+- Added `OutboxRelayModule` and `OutboxRelayService`: BullMQ worker, periodic due-event polling, transaction-local claiming, notification routing, retry backoff, and dead-letter handling.
+- Added a dedicated worker Redis connection with BullMQ-compatible retry settings and wired the relay behind `QUEUE_ENABLED`.
+- Added outbox relay unit tests for claim, notification, no-op, and dead-letter paths.
+- Upgraded non-major advisories: axios `1.21.1`, react-router-dom `7.18.7`, postcss `8.5.34`, vite `6.4.6`, and typescript-eslint `8.74.0`.
+- Added `docs/DEPLOYMENT.md` and `docs/MONITORING.md`.
+- Extended Playwright config with enterprise and government projects and added a browser-level login-screen smoke test for both portals.
+
+### Phase 10
+- Upgraded all remaining major advisories: Prisma 7.10.1, `@prisma/client` 7.10.1, `@prisma/adapter-pg` 7.10.1, Nest CLI 12.0.15, Vitest 5.1.2, and Zod 4.6.7.
+- Migrated Prisma to the `prisma-client` generator with a gitignored generated client at `apps/api/src/generated/prisma`.
+- Added `apps/api/prisma.config.ts` for Prisma 7 CLI datasource, migration, and seed configuration.
+- Replaced all `@prisma/client` imports with generated-client imports and wired `PrismaService` and the DEMO seed through `@prisma/adapter-pg`.
+- Added Prisma generation to root `build`, `typecheck`, `test`, and `dev` scripts so generated types are always available.
+- Migrated Zod schemas to v4: keyed `z.record()` calls and replaced `innerType()` with an explicit base schema for update validation.
+- Documented the non-owner database role and request-scoped `app.user_id` path required before enabling forced RLS.
+
+### Phase 11
+- Added migration `20261127130000_phase11_rls_enforcement`: `wtp_is_system()` / `wtp_is_outbox()` helpers, non-owner `wtp_app` role, least-privilege grants, additive system/outbox policies, and `FORCE ROW LEVEL SECURITY` on event, audit, and outbox tables.
+- Added migration `20261127131000_phase11_role_grant` so the configured owner connection can switch into `wtp_app` with `SET LOCAL ROLE`.
+- Added `DatabaseContextService` and a global `DatabaseContextInterceptor` to propagate authenticated `app.user_id`, maintenance, system, and outbox flags through async request context.
+- Reworked `PrismaService` so every model query runs in a short transaction under `wtp_app` with transaction-local GUCs; callback transactions apply the same role and GUCs without double wrapping nested queries.
+- Wrapped public authentication flows, outbox polling, and direct outbox writes in explicit system/outbox context where request user context does not exist.
+- Added optional `DATABASE_APP_URL` configuration for a dedicated non-owner connection while retaining `DATABASE_URL` compatibility.
+- Added a dedicated RLS e2e suite validating fail-closed reads, system-context reads, and policy enforcement under `wtp_app`.
+
+### Phase 12
+- Added `RlsPreflightService` with real database-catalog checks for role switching, `wtp_app` attributes, forced RLS, policies, append-only triggers, and executable RLS functions.
+- Added `RLS_PREFLIGHT_MODE` (`strict`, `warn`, `off`) and a startup `enforce()` call so production can fail fast on RLS misconfiguration while development/test environments continue with warnings.
+- Added a coarse `rls` status to `/health` without exposing role names, SQL, or connection strings.
+- Added `npm run rls:preflight` and `npm run rls:preflight --workspace @wtp/api` operator scripts that print a JSON report and exit non-zero on structural failures.
+- Added unit and e2e coverage for catalog checks, owner-connection detection, strict-mode failure, and healthy RLS posture.
+
 ### Phase 1 strict review
 - Fixed: `API_PREFIX` was hard-coded instead of environment-driven.
 - Fixed: `.env.example` lacked `POSTGRES_PORT` / `REDIS_PORT` used by Compose on hosts with occupied default ports.
@@ -221,13 +261,49 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Verified `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run prisma:seed`, and `npm run test:e2e --workspace @wtp/api` all pass after the fixes.
 - Remaining: RLS, immutable-table triggers, outbox relay worker, browser-level Playwright smoke, and dependency upgrades remain Phase 9.
 
+### Phase 9 strict review
+- Fixed maintenance bypass: `PGOPTIONS` is not honored by Prisma, so seed and e2e cleanup now use `set_config('app.maintenance', 'on', true)` inside explicit transactions.
+- Fixed seed transaction timeout by allowing a 180-second maintenance transaction with a 30-second acquire window.
+- Fixed Nest DI by importing `RedisModule` directly into `OutboxRelayModule`; `QueueModule` provides queue tokens but does not export `RedisService`.
+- Fixed worker startup resilience so a temporary Redis failure during initial polling does not prevent API bootstrap.
+- Fixed Playwright smoke assertions: both portals require authentication, so the browser smoke now validates the login screen.
+- Verified migrations apply, DEMO seed is repeatable, API e2e cleanup succeeds with immutable triggers, and both portal smoke tests pass.
+- Verified `npm run typecheck`, `npm run lint`, `npm test` (47 unit/component tests), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (19 tests), and `npm run test:e2e` (2 tests) all pass.
+- Remaining: RLS policies are not enforced for the current owner connection; a non-owner application role and `app.user_id` session context are required before enabling forced RLS. Remaining dependency advisories require major upgrades.
+
+### Phase 10 strict review
+- Fixed Prisma 7 schema validation by moving the datasource URL to `prisma.config.ts` and adding `apps/api/prisma.config.ts` with explicit root `.env` loading.
+- Fixed generated-client resolution by adding the gitignored Prisma 7 output path, converting all `@prisma/client` imports, and passing `@prisma/adapter-pg` into both `PrismaService` and the DEMO seed.
+- Fixed Zod 4 compatibility by replacing single-argument `z.record()` calls and the removed `innerType()` API with an explicit base schema.
+- Fixed nested Prisma import paths for identity services; verified all workspace typechecks pass.
+- Kept all upgraded dependency versions pinned exactly to match repository convention.
+- Verified `npm run typecheck`, `npm run lint`, `npm test` (47 unit/component tests), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (19 tests), and `npm run test:e2e` (2 tests) all pass on the upgraded stack.
+- Remaining: `npm audit` reports 3 high advisories from Effect 3.20.0 pinned by Prisma 7's CLI config package; npm only offers a breaking downgrade to Prisma 6.12.0. Non-owner RLS enforcement remains a deployment task requiring role and request-context decisions.
+
+### Phase 11 strict review
+- Fixed owner-role bypass: the configured Neon owner has `BYPASSRLS`, so runtime transactions now issue `SET LOCAL ROLE wtp_app` before applying GUCs; this makes `FORCE ROW LEVEL SECURITY` effective even when the connection URL still points at the owner.
+- Fixed TypeScript compatibility for Prisma 7 array and callback `$transaction` overloads and removed the constructor `this` alias flagged by lint.
+- Fixed lazy async context loss by awaiting queries inside `DatabaseContextService` runners; public auth and outbox relay paths use explicit system context.
+- Fixed direct outbox creates in treatment and inspection helpers to set `app.outbox=on` in the same transaction, matching the centralized `OutboxService` path.
+- Fixed e2e audit/outbox assertions to read through short maintenance transactions, proving that ordinary request-scope reads fail closed.
+- Verified migrations apply, DEMO seed is repeatable, API e2e passes with the new RLS suite, and no model-query path relies on owner bypass.
+- Remaining: raw SQL outside `PrismaService` and direct owner connections can still bypass RLS; production must use a non-owner login role granted `wtp_app` and avoid owner connections for application traffic. The 3 high Effect advisories remain upstream-blocked.
+
+### Phase 12 strict review
+- Fixed trigger verification to match the actual snake_case trigger names created by Phase 9 instead of derived table names.
+- Fixed the operator CLI to instantiate `PrismaService` directly because `tsx` does not emit Nest constructor parameter metadata for the standalone script.
+- Fixed health degradation semantics so structural RLS failures surface as `rls=degraded`, while owner-connection production readiness is enforced only in `strict` mode.
+- Verified `npm run rls:preflight` reports all structural checks as healthy against the configured database and correctly marks the current owner URL as not production ready.
+- Verified unit and e2e coverage include owner-connection detection, strict-mode failure, and catalog-backed RLS posture.
+- Remaining: production still needs a non-owner login role granted `wtp_app`; the preflight script reports this but does not create roles or secrets.
+
 ## Known issues / risks
 
 - Requirements much broader than a single session; later phases will be implemented incrementally and marked honestly.
 - All regulatory details remain unvalidated; demo data must never feed production statistics.
-- PostgreSQL RLS, immutable-table triggers and the outbox relay worker are designed but not implemented.
+- PostgreSQL RLS policies are enforced for Prisma-mediated application traffic by switching into `wtp_app` with transaction-local context; immutable-table triggers and the outbox relay worker remain active. Raw SQL executed outside `PrismaService` or direct owner connections can still bypass policies and must not be used for application traffic.
 - Frontend catalog, manifest, collections, transport operations, treatment, inspection, finding, and report screens are implemented; advanced charting remains out of scope.
-- `npm install` reports 28 dependency vulnerabilities (1 low, 14 moderate, 11 high, 2 critical); Phase 9 must review and upgrade.
+- `npm audit` reports 3 high dependency vulnerabilities from Effect 3.20.0 pinned by Prisma 7's CLI config package; npm only offers a breaking downgrade to Prisma 6.12.0, so the safer path is to wait for an upstream Prisma patch.
 - Local `.env` contains the developer-supplied connection string and is gitignored; no credentials are committed.
 
 ## Tests executed
@@ -241,7 +317,11 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Phase 6: `npm run typecheck`, `npm run lint`, `npm test` (37 tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (14 tests passing).
 - Phase 7: `npm run typecheck`, `npm run lint`, `npm test` (22 unit/component tests across shared packages, UI, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (16 tests passing); final chain exit code `0`.
 - Phase 8: `npm run typecheck`, `npm run lint`, `npm test` (44 unit/component tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (19 tests passing); strict review reported no high/medium issues.
-- Database: migration `20261125212540_init` applied and DEMO seed executed on the configured database; existing tables were dropped by `prisma migrate reset`; Phase 4 re-ran seed to refresh workflow transitions; Phase 5 applied operational migrations and re-ran DEMO seed after deterministic verification; Phase 6 re-ran DEMO seed with treatment fixtures; Phase 7 applied `20261126184154_phase7_inspections`, `20261126193133_phase7_finding_categories`, and `20261126200000_phase7_event_scope_id`, then re-ran DEMO seed; Phase 8 required no migration and re-ran DEMO seed.
+- Phase 9: `npm run typecheck`, `npm run lint`, `npm test` (47 unit/component tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (19 tests passing), and `npm run test:e2e` (2 Playwright smoke tests passing).
+- Phase 10: full Phase 9 verification chain passed again on Prisma 7, Zod 4, Vitest 5, and Nest CLI 12; `npm audit` now reports only 3 high advisories from Prisma 7's pinned Effect dependency.
+- Phase 11: `npm run typecheck`, `npm run lint`, `npm test` (47 unit/component tests), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (22 tests including 3 RLS enforcement tests), and `npm run test:e2e` (2 Playwright smoke tests) passed.
+- Phase 12: `npm run typecheck`, `npm run lint`, `npm test` (51 unit/component tests), `npm run build`, `npm run prisma:seed`, `npm run rls:preflight`, `npm run test:e2e --workspace @wtp/api` (23 tests including 4 RLS tests), and `npm run test:e2e` (2 Playwright smoke tests) passed.
+- Database: migration `20261125212540_init` applied and DEMO seed executed on the configured database; existing tables were dropped by `prisma migrate reset`; Phase 4 re-ran seed to refresh workflow transitions; Phase 5 applied operational migrations and re-ran DEMO seed after deterministic verification; Phase 6 re-ran DEMO seed with treatment fixtures; Phase 7 applied `20261126184154_phase7_inspections`, `20261126193133_phase7_finding_categories`, and `20261126200000_phase7_event_scope_id`, then re-ran DEMO seed; Phase 8 required no migration and re-ran DEMO seed; Phase 9 applied `20261127120000_phase9_hardening` and re-ran DEMO seed inside a maintenance transaction; Phase 10 changed the Prisma generator/configuration with no new SQL migration and re-ran DEMO seed through the Prisma 7 adapter; Phase 11 applied `20261127130000_phase11_rls_enforcement` and `20261127131000_phase11_role_grant` and re-ran DEMO seed under enforced RLS; Phase 12 required no migration and validated the RLS catalog posture with `npm run rls:preflight`.
 
 ## Architectural decisions
 
@@ -254,4 +334,4 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 
 ## Next recommended task
 
-Start Phase 9: harden dependencies, add PostgreSQL RLS and immutable-table triggers, implement the outbox relay worker, add monitoring/deployment docs, and run a browser-level Playwright smoke.
+No mandatory implementation phase remains. For production, create a non-owner login role granted `wtp_app`, point `DATABASE_APP_URL` at it, set `RLS_PREFLIGHT_MODE=strict`, run `npm run rls:preflight` before cutover, and avoid owner/raw SQL connections. Track the upstream Prisma fix for the remaining Effect 3.20.0 advisory; optionally extend RLS defense-in-depth to core operational tables with geographic policies.

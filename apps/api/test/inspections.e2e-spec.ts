@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { withMaintenance } from './maintenance';
 
 jest.setTimeout(90000);
 
@@ -131,17 +132,19 @@ describe('inspections findings and corrective actions (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (report) {
-      const findingIds = (await prisma.inspectionFinding.findMany({ where: { reportId: report.id }, select: { id: true } })).map((item) => item.id);
-      const actionIds = (await prisma.correctiveAction.findMany({ where: { findingId: { in: findingIds } }, select: { id: true } })).map((item) => item.id);
-      const entityIds = [report.id, ...findingIds, ...actionIds];
-      await prisma.auditLog.deleteMany({ where: { entityType: 'inspection', entityId: { in: entityIds } } });
-      await prisma.outboxEvent.deleteMany({ where: { aggregateType: 'inspection', aggregateId: { in: entityIds } } });
-      await prisma.inspectionEvent.deleteMany({ where: { reportId: report.id } });
-      await prisma.inspectionReport.deleteMany({ where: { id: report.id } });
-    }
-    await prisma.user.deleteMany({ where: { email: { in: [inspectorEmail, producerEmail] } } });
-    await prisma.organization.deleteMany({ where: { id: { in: [organizationId, outOfScopeOrganizationId] } } });
+    await withMaintenance(prisma, async (tx) => {
+      if (report) {
+        const findingIds = (await tx.inspectionFinding.findMany({ where: { reportId: report.id }, select: { id: true } })).map((item) => item.id);
+        const actionIds = (await tx.correctiveAction.findMany({ where: { findingId: { in: findingIds } }, select: { id: true } })).map((item) => item.id);
+        const entityIds = [report.id, ...findingIds, ...actionIds];
+        await tx.auditLog.deleteMany({ where: { entityType: 'inspection', entityId: { in: entityIds } } });
+        await tx.outboxEvent.deleteMany({ where: { aggregateType: 'inspection', aggregateId: { in: entityIds } } });
+        await tx.inspectionEvent.deleteMany({ where: { reportId: report.id } });
+        await tx.inspectionReport.deleteMany({ where: { id: report.id } });
+      }
+      await tx.user.deleteMany({ where: { email: { in: [inspectorEmail, producerEmail] } } });
+      await tx.organization.deleteMany({ where: { id: { in: [organizationId, outOfScopeOrganizationId] } } });
+    });
     await app.close();
   });
 
@@ -332,8 +335,12 @@ describe('inspections findings and corrective actions (e2e)', () => {
     expect(events.body.total).toBe(11);
 
     const entityIds = [report.id, finding.id, correctiveAction.id];
-    const auditCount = await prisma.auditLog.count({ where: { entityType: 'inspection', entityId: { in: entityIds } } });
-    const outboxCount = await prisma.outboxEvent.count({ where: { aggregateType: 'inspection', aggregateId: { in: entityIds } } });
+    const [auditCount, outboxCount] = await withMaintenance(prisma, async (tx) =>
+      Promise.all([
+        tx.auditLog.count({ where: { entityType: 'inspection', entityId: { in: entityIds } } }),
+        tx.outboxEvent.count({ where: { aggregateType: 'inspection', aggregateId: { in: entityIds } } }),
+      ]),
+    );
     expect(auditCount).toBe(events.body.total);
     expect(outboxCount).toBe(events.body.total);
   });

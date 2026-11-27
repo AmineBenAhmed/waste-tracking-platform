@@ -1,10 +1,11 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { ManifestStatus } from '@prisma/client';
+import type { ManifestStatus } from '../src/generated/prisma/client';
 import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { withMaintenance } from './maintenance';
 
 jest.setTimeout(90000);
 
@@ -202,35 +203,37 @@ describe('operations (e2e)', () => {
 
   afterAll(async () => {
     if (prisma) {
-      const organizations = await prisma.organization.findMany({
-        where: { registrationIdentifier: { in: [`P5P-${suffix}`, `P5T-${suffix}`, `P5O-${suffix}`] } },
-        select: { id: true },
-      });
-      const organizationIds = organizations.map((organization) => organization.id);
-      const manifests = await prisma.manifest.findMany({
-        where: { producerOrganizationId: { in: organizationIds } },
-        select: { id: true },
-      });
-      const manifestIds = manifests.map((manifest) => manifest.id);
+      await withMaintenance(prisma, async (tx) => {
+        const organizations = await tx.organization.findMany({
+          where: { registrationIdentifier: { in: [`P5P-${suffix}`, `P5T-${suffix}`, `P5O-${suffix}`] } },
+          select: { id: true },
+        });
+        const organizationIds = organizations.map((organization) => organization.id);
+        const manifests = await tx.manifest.findMany({
+          where: { producerOrganizationId: { in: organizationIds } },
+          select: { id: true },
+        });
+        const manifestIds = manifests.map((manifest) => manifest.id);
 
-      await prisma.outboxEvent.deleteMany({ where: { createdAt: { gte: startedAt } } });
-      await prisma.auditLog.deleteMany({ where: { createdAt: { gte: startedAt } } });
-      await prisma.gpsLocation.deleteMany({ where: { driverId } });
-      await prisma.incident.deleteMany({ where: { manifestId: { in: manifestIds } } });
-      await prisma.transportEvent.deleteMany({ where: { transportAssignment: { manifestId: { in: manifestIds } } } });
-      await prisma.collectionEvent.deleteMany({ where: { collectionPlan: { manifestId: { in: manifestIds } } } });
-      await prisma.transportAssignment.deleteMany({ where: { manifestId: { in: manifestIds } } });
-      await prisma.collectionAssignment.deleteMany({ where: { manifestId: { in: manifestIds } } });
-      await prisma.collectionPlan.deleteMany({ where: { manifestId: { in: manifestIds } } });
-      await prisma.manifest.deleteMany({ where: { id: { in: manifestIds } } });
-      await prisma.driverProfile.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.vehicle.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.wasteCode.deleteMany({ where: { id: wasteCodeId } });
-      await prisma.organizationMember.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.establishment.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.organization.deleteMany({ where: { id: { in: organizationIds } } });
-      await prisma.user.deleteMany({
-        where: { email: { in: [producerEmail, transporterEmail, driverEmail, otherEmail] } },
+        await tx.outboxEvent.deleteMany({ where: { createdAt: { gte: startedAt } } });
+        await tx.auditLog.deleteMany({ where: { createdAt: { gte: startedAt } } });
+        await tx.gpsLocation.deleteMany({ where: { driverId } });
+        await tx.incident.deleteMany({ where: { manifestId: { in: manifestIds } } });
+        await tx.transportEvent.deleteMany({ where: { transportAssignment: { manifestId: { in: manifestIds } } } });
+        await tx.collectionEvent.deleteMany({ where: { collectionPlan: { manifestId: { in: manifestIds } } } });
+        await tx.transportAssignment.deleteMany({ where: { manifestId: { in: manifestIds } } });
+        await tx.collectionAssignment.deleteMany({ where: { manifestId: { in: manifestIds } } });
+        await tx.collectionPlan.deleteMany({ where: { manifestId: { in: manifestIds } } });
+        await tx.manifest.deleteMany({ where: { id: { in: manifestIds } } });
+        await tx.driverProfile.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.vehicle.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.wasteCode.deleteMany({ where: { id: wasteCodeId } });
+        await tx.organizationMember.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.establishment.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.organization.deleteMany({ where: { id: { in: organizationIds } } });
+        await tx.user.deleteMany({
+          where: { email: { in: [producerEmail, transporterEmail, driverEmail, otherEmail] } },
+        });
       });
     }
     await app?.close();
@@ -453,16 +456,20 @@ describe('operations (e2e)', () => {
   });
 
   it('writes audit and outbox records for operational mutations', async () => {
-    const audits = await prisma.auditLog.findMany({
-      where: { entityId: { in: [planId, transportAssignmentId, incidentId] }, createdAt: { gte: startedAt } },
-    });
+    const [audits, outbox] = await withMaintenance(prisma, async (tx) =>
+      Promise.all([
+        tx.auditLog.findMany({
+          where: { entityId: { in: [planId, transportAssignmentId, incidentId] }, createdAt: { gte: startedAt } },
+        }),
+        tx.outboxEvent.findMany({
+          where: { aggregateId: { in: [planId, transportAssignmentId, incidentId] }, createdAt: { gte: startedAt } },
+        }),
+      ]),
+    );
     expect(audits.some((audit) => audit.action === 'COLLECTION_CREATED')).toBe(true);
     expect(audits.some((audit) => audit.action === 'TRANSPORT_UPDATED')).toBe(true);
     expect(audits.some((audit) => audit.action === 'INCIDENT_CREATED')).toBe(true);
 
-    const outbox = await prisma.outboxEvent.findMany({
-      where: { aggregateId: { in: [planId, transportAssignmentId, incidentId] }, createdAt: { gte: startedAt } },
-    });
     expect(outbox.some((event) => event.eventType === 'collection.complete')).toBe(true);
     expect(outbox.some((event) => event.eventType === 'transport.deliver')).toBe(true);
     expect(outbox.some((event) => event.eventType === 'incident.close')).toBe(true);

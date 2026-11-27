@@ -9,7 +9,7 @@ import {
   type TreatmentCertificate,
   type TreatmentFacility,
   type TreatmentOperation,
-} from '@prisma/client';
+} from '../generated/prisma/client';
 import {
   type FacilityOperatingStatus,
   type FinalDestinationRecordItem,
@@ -376,6 +376,7 @@ export class TreatmentService {
         correlationId: meta.correlationId,
       },
     });
+    await client.$executeRaw`SELECT set_config('app.outbox', 'on', true)`;
     await client.outboxEvent.create({
       data: {
         aggregateType: 'treatment',

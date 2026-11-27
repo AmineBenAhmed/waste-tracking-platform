@@ -11,7 +11,7 @@ import {
   Prisma,
   type Manifest,
   type ManifestEvent,
-} from '@prisma/client';
+} from '../generated/prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   manifestActions,

@@ -6,11 +6,21 @@ import { readEnv } from '../../config/app-config';
 @Injectable()
 export class RedisService implements OnModuleDestroy {
   readonly client: Redis;
+  private readonly url: string;
 
   constructor(config: ConfigService) {
     const env = readEnv(config);
+    this.url = env.REDIS_URL;
     this.client = new Redis(env.REDIS_URL, {
       maxRetriesPerRequest: 2,
+      lazyConnect: true,
+      enableReadyCheck: true,
+    });
+  }
+
+  createWorkerClient(): Redis {
+    return new Redis(this.url, {
+      maxRetriesPerRequest: null,
       lazyConnect: true,
       enableReadyCheck: true,
     });

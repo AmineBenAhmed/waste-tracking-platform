@@ -1,10 +1,11 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { ManifestEventType, ManifestStatus } from '@prisma/client';
+import type { ManifestEventType, ManifestStatus } from '../src/generated/prisma/client';
 import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { withMaintenance } from './maintenance';
 
 jest.setTimeout(90000);
 
@@ -284,83 +285,85 @@ describe('manifest workflow (e2e)', () => {
 
   afterAll(async () => {
     if (prisma) {
-      const organizations = await prisma.organization.findMany({
-        where: {
-          registrationIdentifier: {
-            in: [`P4P-${suffix}`, `P4O-${suffix}`, `P4T-${suffix}`, `P4F-${suffix}`],
+      await withMaintenance(prisma, async (tx) => {
+        const organizations = await tx.organization.findMany({
+          where: {
+            registrationIdentifier: {
+              in: [`P4P-${suffix}`, `P4O-${suffix}`, `P4T-${suffix}`, `P4F-${suffix}`],
+            },
           },
-        },
-        select: { id: true },
-      });
-      const organizationIds = organizations.map((organization) => organization.id);
-      const manifests = await prisma.manifest.findMany({
-        where: { producerOrganizationId: { in: organizationIds } },
-        select: { id: true },
-      });
-      const manifestIds = manifests.map((manifest) => manifest.id);
-      const operations = await prisma.treatmentOperation.findMany({
-        where: { manifestId: { in: manifestIds } },
-        select: { id: true },
-      });
-      const operationIds = operations.map((operation) => operation.id);
-      const receptions = await prisma.receptionRecord.findMany({
-        where: { manifestId: { in: manifestIds } },
-        select: { id: true },
-      });
-      const certificates = await prisma.treatmentCertificate.findMany({
-        where: { operationId: { in: operationIds } },
-        select: { id: true },
-      });
-      const destinations = await prisma.finalDestinationRecord.findMany({
-        where: { operationId: { in: operationIds } },
-        select: { id: true },
-      });
-      const users = await prisma.user.findMany({
-        where: { email: { in: [producerEmail, transporterEmail, facilityEmail, otherEmail] } },
-        select: { id: true },
-      });
-      const entityIds = [
-        ...manifestIds,
-        ...operationIds,
-        ...receptions.map((item) => item.id),
-        ...certificates.map((item) => item.id),
-        ...destinations.map((item) => item.id),
-      ];
+          select: { id: true },
+        });
+        const organizationIds = organizations.map((organization) => organization.id);
+        const manifests = await tx.manifest.findMany({
+          where: { producerOrganizationId: { in: organizationIds } },
+          select: { id: true },
+        });
+        const manifestIds = manifests.map((manifest) => manifest.id);
+        const operations = await tx.treatmentOperation.findMany({
+          where: { manifestId: { in: manifestIds } },
+          select: { id: true },
+        });
+        const operationIds = operations.map((operation) => operation.id);
+        const receptions = await tx.receptionRecord.findMany({
+          where: { manifestId: { in: manifestIds } },
+          select: { id: true },
+        });
+        const certificates = await tx.treatmentCertificate.findMany({
+          where: { operationId: { in: operationIds } },
+          select: { id: true },
+        });
+        const destinations = await tx.finalDestinationRecord.findMany({
+          where: { operationId: { in: operationIds } },
+          select: { id: true },
+        });
+        const users = await tx.user.findMany({
+          where: { email: { in: [producerEmail, transporterEmail, facilityEmail, otherEmail] } },
+          select: { id: true },
+        });
+        const entityIds = [
+          ...manifestIds,
+          ...operationIds,
+          ...receptions.map((item) => item.id),
+          ...certificates.map((item) => item.id),
+          ...destinations.map((item) => item.id),
+        ];
 
-      await prisma.outboxEvent.deleteMany({ where: { aggregateId: { in: entityIds } } });
-      await prisma.auditLog.deleteMany({
-        where: {
-          OR: [
-            { entityId: { in: entityIds } },
-            { actorId: { in: users.map((user) => user.id) } },
-          ],
-        },
-      });
-      await prisma.finalDestinationRecord.deleteMany({ where: { operationId: { in: operationIds } } });
-      await prisma.treatmentCertificate.deleteMany({ where: { operationId: { in: operationIds } } });
-      await prisma.treatmentOperation.deleteMany({ where: { id: { in: operationIds } } });
-      await prisma.receptionRecord.deleteMany({ where: { manifestId: { in: manifestIds } } });
-      await prisma.manifestEvent.deleteMany({ where: { manifestId: { in: manifestIds } } });
-      await prisma.manifest.deleteMany({ where: { id: { in: manifestIds } } });
-      await prisma.vehicle.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      if (facilityId) await prisma.facilityAuthorizedWaste.deleteMany({ where: { facilityId } });
-      await prisma.treatmentFacility.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      if (treatmentMethodId) await prisma.treatmentMethod.deleteMany({ where: { id: treatmentMethodId } });
-      if (wasteCodeId) await prisma.wasteCode.deleteMany({ where: { id: wasteCodeId } });
-      await prisma.organizationMember.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.establishment.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.organization.deleteMany({ where: { id: { in: organizationIds } } });
-      await prisma.user.deleteMany({
-        where: { email: { in: [producerEmail, transporterEmail, facilityEmail, otherEmail] } },
-      });
-      for (const snapshot of transitionSnapshots) {
-        const where = { fromStatus_toStatus_action: snapshot.where };
-        if (snapshot.previous) {
-          await prisma.workflowTransition.update({ where, data: snapshot.previous });
-        } else {
-          await prisma.workflowTransition.delete({ where });
+        await tx.outboxEvent.deleteMany({ where: { aggregateId: { in: entityIds } } });
+        await tx.auditLog.deleteMany({
+          where: {
+            OR: [
+              { entityId: { in: entityIds } },
+              { actorId: { in: users.map((user) => user.id) } },
+            ],
+          },
+        });
+        await tx.finalDestinationRecord.deleteMany({ where: { operationId: { in: operationIds } } });
+        await tx.treatmentCertificate.deleteMany({ where: { operationId: { in: operationIds } } });
+        await tx.treatmentOperation.deleteMany({ where: { id: { in: operationIds } } });
+        await tx.receptionRecord.deleteMany({ where: { manifestId: { in: manifestIds } } });
+        await tx.manifestEvent.deleteMany({ where: { manifestId: { in: manifestIds } } });
+        await tx.manifest.deleteMany({ where: { id: { in: manifestIds } } });
+        await tx.vehicle.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        if (facilityId) await tx.facilityAuthorizedWaste.deleteMany({ where: { facilityId } });
+        await tx.treatmentFacility.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        if (treatmentMethodId) await tx.treatmentMethod.deleteMany({ where: { id: treatmentMethodId } });
+        if (wasteCodeId) await tx.wasteCode.deleteMany({ where: { id: wasteCodeId } });
+        await tx.organizationMember.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.establishment.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.organization.deleteMany({ where: { id: { in: organizationIds } } });
+        await tx.user.deleteMany({
+          where: { email: { in: [producerEmail, transporterEmail, facilityEmail, otherEmail] } },
+        });
+        for (const snapshot of transitionSnapshots) {
+          const where = { fromStatus_toStatus_action: snapshot.where };
+          if (snapshot.previous) {
+            await tx.workflowTransition.update({ where, data: snapshot.previous });
+          } else {
+            await tx.workflowTransition.delete({ where });
+          }
         }
-      }
+      });
     }
     await app?.close();
   });
@@ -516,15 +519,19 @@ describe('manifest workflow (e2e)', () => {
   });
 
   it('writes audit and outbox records for manifest mutations', async () => {
-    const audits = await prisma.auditLog.findMany({
-      where: { entityType: 'manifest', entityId: manifestId, createdAt: { gte: startedAt } },
-    });
+    const [audits, events] = await withMaintenance(prisma, async (tx) =>
+      Promise.all([
+        tx.auditLog.findMany({
+          where: { entityType: 'manifest', entityId: manifestId, createdAt: { gte: startedAt } },
+        }),
+        tx.outboxEvent.findMany({
+          where: { aggregateType: 'manifest', aggregateId: manifestId, createdAt: { gte: startedAt } },
+        }),
+      ]),
+    );
     expect(audits.some((audit) => audit.action === 'MANIFEST_CREATED')).toBe(true);
     expect(audits.some((audit) => audit.action === 'MANIFEST_TRANSITION')).toBe(true);
 
-    const events = await prisma.outboxEvent.findMany({
-      where: { aggregateType: 'manifest', aggregateId: manifestId, createdAt: { gte: startedAt } },
-    });
     expect(events.some((event) => event.eventType === 'manifest.created')).toBe(true);
     expect(events.some((event) => event.eventType === 'manifest.submit')).toBe(true);
     expect(events.some((event) => event.eventType === 'manifest.close')).toBe(true);

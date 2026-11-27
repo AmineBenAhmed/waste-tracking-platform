@@ -14,19 +14,20 @@
   ],
   "scripts": {
     "build:packages": "npm run build --workspace @wtp/config && npm run build --workspace @wtp/shared-types && npm run build --workspace @wtp/shared-validation && npm run build --workspace @wtp/api-client && npm run build --workspace @wtp/ui",
-    "build": "npm run build:packages && npm run build --workspace @wtp/api && npm run build --workspace @wtp/enterprise-web && npm run build --workspace @wtp/government-web",
-    "dev": "npm run build:packages && npm run start:dev --workspace @wtp/api",
+    "build": "npm run prisma:generate && npm run build:packages && npm run build --workspace @wtp/api && npm run build --workspace @wtp/enterprise-web && npm run build --workspace @wtp/government-web",
+    "dev": "npm run prisma:generate && npm run build:packages && npm run start:dev --workspace @wtp/api",
     "dev:enterprise": "npm run dev --workspace @wtp/enterprise-web",
     "dev:government": "npm run dev --workspace @wtp/government-web",
-    "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run prisma:generate && npm run build:packages && npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write \"{apps,packages}/**/*.{ts,tsx,json,css}\"",
-    "test": "npm run build:packages && npm run test --workspaces --if-present",
+    "test": "npm run prisma:generate && npm run build:packages && npm run test --workspaces --if-present",
     "test:e2e": "playwright test",
     "prisma:migrate": "npm run prisma:migrate --workspace @wtp/api",
     "prisma:reset": "npm run prisma:reset --workspace @wtp/api",
     "prisma:seed": "npm run prisma:seed --workspace @wtp/api",
-    "prisma:generate": "npm run prisma:generate --workspace @wtp/api"
+    "prisma:generate": "npm run prisma:generate --workspace @wtp/api",
+    "rls:preflight": "npm run rls:preflight --workspace @wtp/api"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",
@@ -34,20 +35,20 @@
     "eslint": "9.39.1",
     "prettier": "3.7.4",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.51.0"
+    "typescript-eslint": "8.74.0"
   },
   "engines": {
     "node": ">=22"
   },
   "allowScripts": {
-    "@prisma/client@6.19.3": true,
-    "@prisma/engines@6.19.3": true,
+    "@prisma/client@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
     "@scarf/scarf@1.4.0": true,
     "argon2@0.45.2": true,
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
     "esbuild@0.25.12": true,
     "msgpackr-extract@3.0.7": true,
-    "prisma@6.19.3": true
+    "prisma@7.10.1": true
   }
 }

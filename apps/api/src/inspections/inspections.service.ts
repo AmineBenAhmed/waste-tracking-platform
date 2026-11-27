@@ -6,7 +6,7 @@ import {
   type InspectionEvent,
   type InspectionFinding,
   type InspectionReport,
-} from '@prisma/client';
+} from '../generated/prisma/client';
 import type {
   CorrectiveActionFilterInput,
   CreateCorrectiveActionInput,
@@ -756,6 +756,7 @@ export class InspectionsService {
         correlationId: meta.correlationId,
       },
     });
+    await client.$executeRaw`SELECT set_config('app.outbox', 'on', true)`;
     await client.outboxEvent.create({
       data: {
         aggregateType: 'inspection',

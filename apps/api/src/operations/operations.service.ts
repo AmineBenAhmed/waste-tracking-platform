@@ -18,7 +18,7 @@ import {
   type TransportAssignment,
   type TransportEvent,
   type Vehicle,
-} from '@prisma/client';
+} from '../generated/prisma/client';
 import { randomUUID } from 'node:crypto';
 import type {
   CollectionAssignmentRecord,

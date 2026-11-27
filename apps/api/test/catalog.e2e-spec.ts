@@ -1,10 +1,11 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { AuditAction } from '@prisma/client';
+import { AuditAction } from '../src/generated/prisma/client';
 import argon2 from 'argon2';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { withMaintenance } from './maintenance';
 
 jest.setTimeout(30000);
 
@@ -65,27 +66,29 @@ describe('catalog administration (e2e)', () => {
 
   afterAll(async () => {
     if (prisma) {
-      const users = await prisma.user.findMany({
-        where: { email: { in: [govEmail, userEmail] } },
-        select: { id: true },
-      });
-      const userIds = users.map((user) => user.id);
-      const organizations = await prisma.organization.findMany({
-        where: { registrationIdentifier: `PHASE3-${suffix}` },
-        select: { id: true },
-      });
-      const organizationIds = organizations.map((organization) => organization.id);
+      await withMaintenance(prisma, async (tx) => {
+        const users = await tx.user.findMany({
+          where: { email: { in: [govEmail, userEmail] } },
+          select: { id: true },
+        });
+        const userIds = users.map((user) => user.id);
+        const organizations = await tx.organization.findMany({
+          where: { registrationIdentifier: `PHASE3-${suffix}` },
+          select: { id: true },
+        });
+        const organizationIds = organizations.map((organization) => organization.id);
 
-      await prisma.outboxEvent.deleteMany({ where: { createdAt: { gte: startedAt } } });
-      await prisma.auditLog.deleteMany({ where: { createdAt: { gte: startedAt } } });
-      await prisma.invitation.deleteMany({ where: { email: { in: [govEmail, userEmail] } } });
-      await prisma.organizationMember.deleteMany({ where: { organizationId: { in: organizationIds } } });
-      await prisma.organization.deleteMany({ where: { id: { in: organizationIds } } });
-      await prisma.catalogRule.deleteMany({ where: { code: ruleCode } });
-      await prisma.wasteCode.deleteMany({ where: { code: wasteCode } });
-      await prisma.wasteSubcategory.deleteMany({ where: { code: subcategoryCode } });
-      await prisma.wasteCategory.deleteMany({ where: { code: { in: [categoryCode, demoCategoryCode] } } });
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+        await tx.outboxEvent.deleteMany({ where: { createdAt: { gte: startedAt } } });
+        await tx.auditLog.deleteMany({ where: { createdAt: { gte: startedAt } } });
+        await tx.invitation.deleteMany({ where: { email: { in: [govEmail, userEmail] } } });
+        await tx.organizationMember.deleteMany({ where: { organizationId: { in: organizationIds } } });
+        await tx.organization.deleteMany({ where: { id: { in: organizationIds } } });
+        await tx.catalogRule.deleteMany({ where: { code: ruleCode } });
+        await tx.wasteCode.deleteMany({ where: { code: wasteCode } });
+        await tx.wasteSubcategory.deleteMany({ where: { code: subcategoryCode } });
+        await tx.wasteCategory.deleteMany({ where: { code: { in: [categoryCode, demoCategoryCode] } } });
+        await tx.user.deleteMany({ where: { id: { in: userIds } } });
+      });
     }
     await app?.close();
   });
@@ -180,15 +183,20 @@ describe('catalog administration (e2e)', () => {
       .set('Authorization', authHeader(governmentToken))
       .expect(409);
 
-    const audit = await prisma.auditLog.findFirst({
-      where: { action: AuditAction.CATALOG_CREATED, entityType: 'waste_code', entityId: { not: null } },
-      orderBy: { createdAt: 'desc' },
-    });
+    const [audit, outbox] = await withMaintenance(prisma, async (tx) =>
+      Promise.all([
+        tx.auditLog.findFirst({
+          where: { action: AuditAction.CATALOG_CREATED, entityType: 'waste_code', entityId: { not: null } },
+          orderBy: { createdAt: 'desc' },
+        }),
+        tx.outboxEvent.findFirst({
+          where: { eventType: 'catalog.waste_code.created' },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]),
+    );
     expect(audit?.action).toBe(AuditAction.CATALOG_CREATED);
-    const outbox = await prisma.outboxEvent.findFirst({
-      where: { eventType: 'catalog.waste_code.created' },
-      orderBy: { createdAt: 'desc' },
-    });
+
     expect(outbox?.eventType).toBe('catalog.waste_code.created');
   });
 

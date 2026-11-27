@@ -8,6 +8,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { CatalogModule } from './catalog/catalog.module';
 import { HealthModule } from './common/health/health.module';
 import { CorrelationInterceptor } from './common/interceptors/correlation.interceptor';
+import { DatabaseContextInterceptor } from './common/interceptors/database-context.interceptor';
+import { OutboxRelayModule } from './common/outbox-relay/outbox-relay.module';
 import { QueueModule } from './common/queues/queue.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { AccessContextGuard } from './identity/access/access-context.guard';
@@ -38,6 +40,7 @@ import { TreatmentModule } from './treatment/treatment.module';
     }),
     HealthModule,
     QueueModule,
+    OutboxRelayModule,
     PrismaModule,
     AccessModule,
     IdentityModule,
@@ -52,6 +55,7 @@ import { TreatmentModule } from './treatment/treatment.module';
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: CorrelationInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: DatabaseContextInterceptor },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: AccessContextGuard },

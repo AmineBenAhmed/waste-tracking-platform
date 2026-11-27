@@ -53,7 +53,7 @@ Browser (Enterprise)   Browser (Government)   Future Driver PWA
 - Every enterprise-owned table carries `organizationId` with a foreign key. Mandatory scoping is implemented in a reusable tenant query layer and verified by authorization tests.
 - Membership (`OrganizationMember`) links users to organizations with enterprise roles; a user can hold different roles per organization and can switch active organization in the UI.
 - Government users hold government roles and optional `regionIds`/`delegationIds`/`nationalAccess` scope. Regional administrators are geographically restricted unless national access is explicitly granted.
-- Defense in depth: application scope enforcement first; PostgreSQL RLS policies planned once session context propagation is implemented (Phase 9). Application enforcement is never omitted in favor of RLS.
+- Defense in depth: application scope enforcement first; PostgreSQL RLS policies are enforced on protected tables through request-scoped GUCs and the non-owner `wtp_app` role. Application enforcement is never omitted in favor of RLS.
 
 ## Future Driver PWA
 

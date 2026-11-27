@@ -1,7 +1,10 @@
-import { PrismaClient, type ManifestEventType, type ManifestStatus } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import argon2 from 'argon2';
+import { PrismaClient, type ManifestEventType, type ManifestStatus } from '../src/generated/prisma/client';
 
-const prisma = new PrismaClient();
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL is required for DEMO seed');
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
 
 const demoPassword = 'DemoPass123!';
 
@@ -38,6 +41,9 @@ const transitions: Array<{
 ];
 
 async function main(): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+  const prisma = tx;
+  await prisma.$executeRaw`SELECT set_config('app.maintenance', 'on', true)`;
   const passwordHash = await argon2.hash(demoPassword);
 
   const government = await prisma.organization.upsert({
@@ -764,6 +770,7 @@ async function main(): Promise<void> {
 
   console.log(`DEMO seed complete. Government organization: ${government.id}. Demo manifest: ${manifest.id}.`);
   console.log(`DEMO credentials: admin@demo.waste.tn / producer@demo.waste.tn / transporter@demo.waste.tn / facility@demo.waste.tn / driver@demo.waste.tn / inspector@demo.waste.tn — password: ${demoPassword}`);
+  }, { maxWait: 30000, timeout: 180000 });
 }
 
 main()

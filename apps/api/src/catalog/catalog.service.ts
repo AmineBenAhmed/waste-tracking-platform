@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AuditAction, type Prisma } from '@prisma/client';
+import { AuditAction, type Prisma } from '../generated/prisma/client';
 import type { CatalogRuleScope } from '@wtp/shared-types';
 import type {
   CatalogFilterInput,

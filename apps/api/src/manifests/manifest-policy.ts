@@ -1,5 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
-import { Prisma, type ManifestStatus } from '@prisma/client';
+import { Prisma, type ManifestStatus } from '../generated/prisma/client';
 import type { AccessContext } from '../identity/access/access.types';
 
 export interface ManifestRelationshipTarget {

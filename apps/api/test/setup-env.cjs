@@ -4,3 +4,4 @@ process.env.DATABASE_URL ||= 'postgresql://waste:waste@localhost:5432/waste_trac
 process.env.REDIS_URL ||= 'redis://localhost:6379';
 process.env.JWT_ACCESS_SECRET ||= 'test-secret-that-is-long-enough-for-validation';
 process.env.QUEUE_ENABLED ||= 'false';
+process.env.RLS_PREFLIGHT_MODE ||= 'warn';

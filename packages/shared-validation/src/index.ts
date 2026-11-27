@@ -87,7 +87,7 @@ export const createManifestSchema = z.object({
 export const workflowActionSchema = z.object({
   version: z.number().int().min(0),
   idempotencyKey: idempotencyKeySchema.optional(),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type ManifestActionName = Exclude<ManifestAction, 'create'>;
@@ -383,26 +383,29 @@ export const updateTreatmentMethodSchema = createTreatmentMethodSchema.partial()
   { message: 'At least one field is required' },
 );
 
-export const createWasteCodeSchema = z
-  .object({
-    subcategoryId: z.string().uuid().optional(),
-    hazardClassificationId: z.string().uuid().optional(),
-    code: catalogCode,
-    nameFr: catalogName,
-    nameEn: catalogName,
-    nameAr: catalogName,
-    description: catalogDescription.optional(),
-    status: z.enum(wasteCodeStatuses).default('DRAFT'),
-    isDemo: z.boolean().default(true),
-    source: z.string().trim().min(2).max(64).default('DEMO'),
-    propertyIds: z.array(z.string().uuid()).max(50).default([]),
-  })
-  .refine((value) => value.isDemo || value.source !== 'DEMO', {
+const createWasteCodeBaseSchema = z.object({
+  subcategoryId: z.string().uuid().optional(),
+  hazardClassificationId: z.string().uuid().optional(),
+  code: catalogCode,
+  nameFr: catalogName,
+  nameEn: catalogName,
+  nameAr: catalogName,
+  description: catalogDescription.optional(),
+  status: z.enum(wasteCodeStatuses).default('DRAFT'),
+  isDemo: z.boolean().default(true),
+  source: z.string().trim().min(2).max(64).default('DEMO'),
+  propertyIds: z.array(z.string().uuid()).max(50).default([]),
+});
+
+export const createWasteCodeSchema = createWasteCodeBaseSchema.refine(
+  (value) => value.isDemo || value.source !== 'DEMO',
+  {
     message: 'Non-demo waste codes require an explicit source',
     path: ['source'],
-  });
+  },
+);
 
-export const updateWasteCodeSchema = createWasteCodeSchema.innerType().partial().refine(
+export const updateWasteCodeSchema = createWasteCodeBaseSchema.partial().refine(
   (value) => Object.keys(value).length > 0,
   { message: 'At least one field is required' },
 );
@@ -416,7 +419,7 @@ export const createCatalogRuleSchema = z
     description: catalogDescription.optional(),
     scope: z.enum(catalogRuleScopes),
     targetId: z.string().uuid().optional(),
-    ruleConfig: z.record(z.unknown()).refine((value) => Object.keys(value).length > 0, {
+    ruleConfig: z.record(z.string(), z.unknown()).refine((value) => Object.keys(value).length > 0, {
       message: 'At least one rule setting is required',
     }),
     effectiveFrom: z.string().datetime(),
@@ -433,7 +436,7 @@ export const createCatalogRuleSchema = z
 
 export const createCatalogRuleVersionSchema = z
   .object({
-    ruleConfig: z.record(z.unknown()).refine((value) => Object.keys(value).length > 0, {
+    ruleConfig: z.record(z.string(), z.unknown()).refine((value) => Object.keys(value).length > 0, {
       message: 'At least one rule setting is required',
     }),
     effectiveFrom: z.string().datetime(),
@@ -456,7 +459,7 @@ export const updateCatalogRuleSchema = z
 const operationalActionSchema = z.object({
   version: z.number().int().min(0),
   idempotencyKey: idempotencyKeySchema.optional(),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 const operationalMetadataSchema = z.object({
@@ -618,7 +621,7 @@ export const createIncidentSchema = z
     description: z.string().min(3).max(2000),
     severity: z.enum(incidentSeverities),
     occurredAt: z.string().datetime(),
-    metadata: z.record(z.unknown()).default({}),
+    metadata: z.record(z.string(), z.unknown()).default({}),
   })
   .refine((value) => Boolean(value.manifestId) || Boolean(value.transportAssignmentId), {
     message: 'An incident must reference a manifest or transport assignment',
