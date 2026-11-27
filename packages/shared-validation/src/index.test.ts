@@ -16,6 +16,8 @@ import {
   inspectionFilterSchema,
   manifestFilterSchema,
   paginationSchema,
+  reportExportSchema,
+  reportFilterSchema,
   transportActionSchemas,
   workflowActionSchema,
 } from './index';
@@ -136,4 +138,13 @@ test('inspection actions require versions and corrective action metadata default
     true,
   );
   assert.equal(createCorrectiveActionSchema.safeParse({ description: 'Upload attachment' }).success, true);
+});
+
+test('report filters exclude demo by default and validate date ranges', () => {
+  assert.equal(reportFilterSchema.parse({}).includeDemo, false);
+  assert.equal(reportExportSchema.parse({ format: 'csv' }).format, 'csv');
+  assert.equal(
+    reportFilterSchema.safeParse({ from: '2026-03-02T00:00:00.000Z', to: '2026-03-01T00:00:00.000Z' }).success,
+    false,
+  );
 });

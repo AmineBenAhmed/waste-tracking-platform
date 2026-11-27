@@ -42,6 +42,9 @@ import {
   fetchManifestFrom,
   fetchManifestsFrom,
   fetchOrganizationsFrom,
+  fetchReportCoverageFrom,
+  fetchReportOverviewFrom,
+  exportReportFrom,
   fetchTreatmentCertificatesFrom,
   fetchTreatmentEventsFrom,
   fetchTreatmentFacilitiesFrom,
@@ -146,6 +149,10 @@ export const fetchTreatmentOperations = (params: Parameters<typeof fetchTreatmen
 export const fetchTreatmentCertificates = (params: Parameters<typeof fetchTreatmentCertificatesFrom>[1] = {}) => fetchTreatmentCertificatesFrom(api, params);
 export const fetchFinalDestinations = (params: Parameters<typeof fetchFinalDestinationsFrom>[1] = {}) => fetchFinalDestinationsFrom(api, params);
 export const fetchTreatmentEvents = (params: Parameters<typeof fetchTreatmentEventsFrom>[1] = {}) => fetchTreatmentEventsFrom(api, params);
+
+export const fetchReportOverview = (params: Parameters<typeof fetchReportOverviewFrom>[1] = {}) => fetchReportOverviewFrom(api, params);
+export const fetchReportCoverage = (params: Parameters<typeof fetchReportCoverageFrom>[1] = {}) => fetchReportCoverageFrom(api, params);
+export const exportReport = (params: Parameters<typeof exportReportFrom>[1] = { format: 'csv' }) => exportReportFrom(api, params);
 
 export const fetchInspectionFindingCategories = (
   params: Parameters<typeof fetchInspectionFindingCategoriesFrom>[1] = {},

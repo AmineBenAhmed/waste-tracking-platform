@@ -32,6 +32,7 @@ import {
   fetchManifestFrom,
   fetchManifestsFrom,
   fetchOrganizationsFrom,
+  fetchReportOverviewFrom,
   fetchTreatmentCertificatesFrom,
   fetchTreatmentEventsFrom,
   fetchTreatmentFacilitiesFrom,
@@ -49,6 +50,7 @@ import {
 export const api = createApiClient(import.meta.env.VITE_API_URL ?? '/api/v1');
 
 export const fetchHealth = () => fetchHealthFrom(api);
+export const fetchReportOverview = (params: Parameters<typeof fetchReportOverviewFrom>[1] = {}) => fetchReportOverviewFrom(api, params);
 export const fetchMe = () => authMe(api);
 export const login = (email: string, password: string) => authLogin(api, { email, password });
 export const logout = () => authLogout(api);

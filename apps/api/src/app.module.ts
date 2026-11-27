@@ -19,6 +19,7 @@ import { InspectionsModule } from './inspections/inspections.module';
 import { ManifestsModule } from './manifests/manifests.module';
 import { OperationsModule } from './operations/operations.module';
 import { OrganizationsModule } from './organizations/organizations.module';
+import { ReportsModule } from './reports/reports.module';
 import { TreatmentModule } from './treatment/treatment.module';
 
 @Module({
@@ -46,6 +47,7 @@ import { TreatmentModule } from './treatment/treatment.module';
     OperationsModule,
     TreatmentModule,
     InspectionsModule,
+    ReportsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

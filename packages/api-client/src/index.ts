@@ -16,8 +16,11 @@ import type {
   InspectionReportRecord,
   ManifestEventType,
   ManifestStatus,
+  DashboardOverview,
   Permission,
   ReceptionRecordItem,
+  ReportCoverage,
+  ReportExportResult,
   TransportAssignmentRecord,
   TransportEventRecord,
   TreatmentCertificateRecord,
@@ -897,5 +900,44 @@ export async function executeCorrectiveActionFrom(
   const response = await api.post<CorrectiveActionRecord>(`/corrective-actions/${id}/${action}`, payload, {
     headers: idempotencyHeaders(idempotencyKey),
   });
+  return response.data;
+}
+
+export interface ReportQuery {
+  from?: string;
+  to?: string;
+  governorate?: string;
+  delegation?: string;
+  includeDemo?: boolean;
+}
+
+export async function fetchReportOverviewFrom(api: AxiosInstance, params: ReportQuery = {}): Promise<DashboardOverview> {
+  const response = await api.get<DashboardOverview>('/reports/overview', { params });
+  return response.data;
+}
+
+export async function fetchReportCoverageFrom(api: AxiosInstance, params: ReportQuery = {}): Promise<ReportCoverage> {
+  const response = await api.get<ReportCoverage>('/reports/coverage', { params });
+  return response.data;
+}
+
+export interface ReportCsvExport {
+  content: string;
+  truncated: boolean;
+}
+
+export async function exportReportFrom(
+  api: AxiosInstance,
+  params: ReportQuery & { format: 'csv' } = { format: 'csv' },
+): Promise<ReportCsvExport> {
+  const response = await api.get<string>('/reports/export', { params, responseType: 'text' });
+  return {
+    content: response.data,
+    truncated: response.headers?.['x-report-truncated'] === 'true',
+  };
+}
+
+export async function exportReportJsonFrom(api: AxiosInstance, params: ReportQuery = {}): Promise<ReportExportResult> {
+  const response = await api.get<ReportExportResult>('/reports/export', { params: { ...params, format: 'json' } });
   return response.data;
 }

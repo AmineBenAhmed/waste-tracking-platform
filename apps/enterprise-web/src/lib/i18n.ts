@@ -50,6 +50,10 @@ const resources = {
       treatmentReceptions: 'Réceptions', treatmentOperations: 'Opérations de traitement', treatmentCertificates: 'Certificats',
       treatmentDestinations: 'Destinations finales', treatmentTimeline: 'Chronologie du traitement',
       treatmentNoData: 'Aucune donnée', treatmentError: 'Impossible de charger les données de traitement',
+      reports: 'Rapports et statistiques', reportDescription: 'Indicateurs de l’organisation calculés à partir des données validées.',
+      reportError: 'Impossible de charger les rapports.', coverageNote: 'Les données DEMO sont exclues par défaut.',
+      reportTotalManifests: 'Bordereaux', reportTotalClosedManifests: 'Bordereaux clôturés',
+      reportTotalInspections: 'Inspections', reportTotalOpenFindings: 'Non-conformités ouvertes',
     },
   },
   en: {
@@ -98,6 +102,10 @@ const resources = {
       treatmentReceptions: 'Receptions', treatmentOperations: 'Treatment operations', treatmentCertificates: 'Certificates',
       treatmentDestinations: 'Final destinations', treatmentTimeline: 'Treatment timeline',
       treatmentNoData: 'No data', treatmentError: 'Unable to load treatment data',
+      reports: 'Reports and statistics', reportDescription: 'Organization indicators computed from validated data.',
+      reportError: 'Unable to load reports.', coverageNote: 'DEMO data is excluded by default.',
+      reportTotalManifests: 'Manifests', reportTotalClosedManifests: 'Closed manifests',
+      reportTotalInspections: 'Inspections', reportTotalOpenFindings: 'Open findings',
     },
   },
   ar: {
@@ -147,6 +155,10 @@ const resources = {
       treatmentReceptions: 'عمليات الاستلام', treatmentOperations: 'عمليات المعالجة', treatmentCertificates: 'الشهادات',
       treatmentDestinations: 'الوجهات النهائية', treatmentTimeline: 'زمنية المعالجة',
       treatmentNoData: 'لا توجد بيانات', treatmentError: 'تعذر تحميل بيانات المعالجة',
+      reports: 'التقارير والإحصائيات', reportDescription: 'مؤشرات المنظمة محسوبة من البيانات المعتمدة.',
+      reportError: 'تعذر تحميل التقارير.', coverageNote: 'تُستبعد بيانات DEMO تلقائياً.',
+      reportTotalManifests: 'السندات', reportTotalClosedManifests: 'السندات المغلقة',
+      reportTotalInspections: 'التفتيشات', reportTotalOpenFindings: 'عدم المطابقة المفتوح',
     },
   },
 } as const;

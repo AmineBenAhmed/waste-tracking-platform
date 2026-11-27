@@ -6,6 +6,8 @@ import '../lib/i18n';
 
 vi.mock('../lib/api', () => ({
   fetchHealth: vi.fn().mockResolvedValue({ status: 'ok', database: 'up', redis: 'up', timestamp: '2026-01-01T00:00:00.000Z' }),
+  fetchMe: vi.fn().mockResolvedValue({ permissions: [] }),
+  fetchReportOverview: vi.fn(),
 }));
 
 describe('Dashboard', () => {

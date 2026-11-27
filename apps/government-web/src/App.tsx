@@ -11,6 +11,7 @@ import { InspectionsPage } from './pages/InspectionsPage';
 import { LoginPage } from './pages/LoginPage';
 import { ManifestPage } from './pages/ManifestPage';
 import { OperationsPage } from './pages/OperationsPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { TreatmentPage } from './pages/TreatmentPage';
 
 const queryClient = new QueryClient();
@@ -58,7 +59,7 @@ export default function App() {
             <Route path="/documents" element={<Placeholder title={t('documents')} />} />
             <Route path="/notifications" element={<Placeholder title={t('notifications')} />} />
             <Route path="/audit" element={<Placeholder title={t('audit')} />} />
-            <Route path="/reports" element={<Placeholder title={t('reports')} />} />
+            <Route path="/reports" element={<ReportsPage />} />
             <Route path="/regulatory" element={<Placeholder title={t('regulatory')} />} />
             <Route path="/settings" element={<Placeholder title={t('settings')} />} />
             <Route path="*" element={<Placeholder title="Not found" />} />

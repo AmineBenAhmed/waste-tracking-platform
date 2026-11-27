@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: Phase 7 completed and reviewed; Phase 8 not started.
+Last updated: Phase 8 completed and reviewed; Phase 9 not started.
 
 ## Technical assessment
 
@@ -17,8 +17,8 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 | 4 | Manifest workflow, events, concurrency control, timeline | Completed and reviewed |
 | 5 | Collections, transport, drivers, vehicles, GPS, incidents | Completed and reviewed |
 | 6 | Reception/treatment, certificates, final destinations | Completed and reviewed |
-| 7 | Inspections, findings, corrective actions | Pending |
-| 8 | Dashboards, national statistics, coverage-aware exports | Pending |
+| 7 | Inspections, findings, corrective actions | Completed and reviewed |
+| 8 | Dashboards, national statistics, coverage-aware exports | Completed and reviewed |
 | 9 | Hardening, RLS, performance, monitoring, deployment docs | Pending |
 
 ## Completed phases
@@ -115,6 +115,17 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Added shared inspection types/schemas, role tests, API client helpers, DEMO inspector/report/finding/action fixtures, frontend component tests, and API e2e coverage.
 - Added Prisma migrations for inspection tables, finding categories, event report relations, and event idempotency scopes.
 
+### Phase 8
+- Added `ReportsModule` with permission-gated `GET /reports/overview`, `GET /reports/coverage`, and `GET /reports/export` endpoints.
+- Added scope-aware report policies for national, regional/government, and enterprise organization access using existing manifest and domain policies.
+- Added dashboard totals, status/waste/quantity groupings, inspection/finding breakdowns, and coverage metadata from validated records.
+- Added coverage-aware CSV/JSON exports with date/geography filters, demo exclusion by default, a 1000-row cap, truncation header, and CSV formula escaping.
+- Added shared report types, report filter/export Zod schemas, API client helpers, and government/enterprise app wrappers.
+- Replaced government reports placeholder with a filterable reports screen and added scoped report indicators to both dashboards.
+- Added i18n keys in French, English, and Arabic, including explicit notices for included DEMO data and truncated exports.
+- Added shared validation tests, government reports/dashboard component tests, enterprise dashboard test updates, and API e2e coverage for permission, scope, demo exclusion, exports, and invalid filters.
+- No new Prisma migration was required; Phase 8 is read-only over existing domain tables.
+
 ### Phase 1 strict review
 - Fixed: `API_PREFIX` was hard-coded instead of environment-driven.
 - Fixed: `.env.example` lacked `POSTGRES_PORT` / `REDIS_PORT` used by Compose on hosts with occupied default ports.
@@ -197,12 +208,25 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Verified `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run prisma:seed`, and `npm run test:e2e --workspace @wtp/api` all pass after the fixes.
 - Remaining: dashboards, RLS, immutable-table triggers, outbox relay worker, browser-level Playwright smoke, and dependency upgrades remain later phases.
 
+### Phase 8 strict review
+- Fixed report filter schema so `.refine()` results can be extended safely for export validation.
+- Fixed organization totals to exclude demo and soft-deleted organizations by default.
+- Fixed nested finding/action totals to exclude demo findings and demo corrective actions in addition to demo reports.
+- Fixed CSV exports to guard formula-leading cells and normalize embedded CR/LF characters.
+- Fixed cross-origin export metadata by exposing `X-Report-Truncated` through CORS.
+- Fixed enterprise permission e2e setup to use a role without `report:read` instead of contradicting owner access.
+- Fixed brittle report e2e assertions so seeded Sfax demo fixtures do not invalidate suffix-scoped checks.
+- Fixed ambiguous government reports tests and surfaced export truncation in the UI.
+- Verified no high/medium issues remain in the final strict review.
+- Verified `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run prisma:seed`, and `npm run test:e2e --workspace @wtp/api` all pass after the fixes.
+- Remaining: RLS, immutable-table triggers, outbox relay worker, browser-level Playwright smoke, and dependency upgrades remain Phase 9.
+
 ## Known issues / risks
 
 - Requirements much broader than a single session; later phases will be implemented incrementally and marked honestly.
 - All regulatory details remain unvalidated; demo data must never feed production statistics.
 - PostgreSQL RLS, immutable-table triggers and the outbox relay worker are designed but not implemented.
-- Frontend catalog, manifest, collections, transport operations, treatment, inspection, and finding screens are implemented; dashboards beyond system health remain pending Phase 8.
+- Frontend catalog, manifest, collections, transport operations, treatment, inspection, finding, and report screens are implemented; advanced charting remains out of scope.
 - `npm install` reports 28 dependency vulnerabilities (1 low, 14 moderate, 11 high, 2 critical); Phase 9 must review and upgrade.
 - Local `.env` contains the developer-supplied connection string and is gitignored; no credentials are committed.
 
@@ -216,7 +240,8 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 - Phase 5: `npm run typecheck`, `npm run lint`, `npm test` (18 tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (14 tests passing).
 - Phase 6: `npm run typecheck`, `npm run lint`, `npm test` (37 tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (14 tests passing).
 - Phase 7: `npm run typecheck`, `npm run lint`, `npm test` (22 unit/component tests across shared packages, UI, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (16 tests passing); final chain exit code `0`.
-- Database: migration `20261125212540_init` applied and DEMO seed executed on the configured database; existing tables were dropped by `prisma migrate reset`; Phase 4 re-ran seed to refresh workflow transitions; Phase 5 applied operational migrations and re-ran DEMO seed after deterministic verification; Phase 6 re-ran DEMO seed with treatment fixtures; Phase 7 applied `20261126184154_phase7_inspections`, `20261126193133_phase7_finding_categories`, and `20261126200000_phase7_event_scope_id`, then re-ran DEMO seed.
+- Phase 8: `npm run typecheck`, `npm run lint`, `npm test` (44 unit/component tests across shared packages, UI, API, and both web apps), `npm run build`, `npm run prisma:seed`, `npm run test:e2e --workspace @wtp/api` (19 tests passing); strict review reported no high/medium issues.
+- Database: migration `20261125212540_init` applied and DEMO seed executed on the configured database; existing tables were dropped by `prisma migrate reset`; Phase 4 re-ran seed to refresh workflow transitions; Phase 5 applied operational migrations and re-ran DEMO seed after deterministic verification; Phase 6 re-ran DEMO seed with treatment fixtures; Phase 7 applied `20261126184154_phase7_inspections`, `20261126193133_phase7_finding_categories`, and `20261126200000_phase7_event_scope_id`, then re-ran DEMO seed; Phase 8 required no migration and re-ran DEMO seed.
 
 ## Architectural decisions
 
@@ -229,4 +254,4 @@ Initial repository: empty (no code, no dependencies, no git history to preserve)
 
 ## Next recommended task
 
-Start Phase 8: implement dashboards and cross-domain statistics with demo exclusion and verified regulatory assumptions.
+Start Phase 9: harden dependencies, add PostgreSQL RLS and immutable-table triggers, implement the outbox relay worker, add monitoring/deployment docs, and run a browser-level Playwright smoke.

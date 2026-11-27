@@ -797,6 +797,25 @@ export const inspectionEventFilterSchema = paginationSchema.extend({
   includeDemo: booleanQuery.default(false),
 });
 
+const reportFilterBaseSchema = z.object({
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+  governorate: z.string().min(2).max(120).optional(),
+  delegation: z.string().min(2).max(120).optional(),
+  includeDemo: booleanQuery.default(false),
+});
+
+const validateReportDates = (value: { from?: string; to?: string }) =>
+  !value.from || !value.to || new Date(value.from) <= new Date(value.to);
+
+export const reportFilterSchema = reportFilterBaseSchema.refine(validateReportDates, {
+  message: 'from must be before to',
+});
+
+export const reportExportSchema = reportFilterBaseSchema
+  .extend({ format: z.enum(['csv', 'json']).default('csv') })
+  .refine(validateReportDates, { message: 'from must be before to' });
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
@@ -867,3 +886,5 @@ export type InspectionActionInput = z.infer<typeof inspectionActionSchema>;
 export type CreateCorrectiveActionInput = z.infer<typeof createCorrectiveActionSchema>;
 export type CorrectiveActionFilterInput = z.infer<typeof correctiveActionFilterSchema>;
 export type InspectionEventFilterInput = z.infer<typeof inspectionEventFilterSchema>;
+export type ReportFilterInput = z.infer<typeof reportFilterSchema>;
+export type ReportExportInput = z.infer<typeof reportExportSchema>;

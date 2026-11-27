@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: versionSegment ?? '1' });
   app.use(helmet());
   app.use(cookieParser());
-  app.enableCors({ origin: corsOrigins(env), credentials: true });
+  app.enableCors({ origin: corsOrigins(env), credentials: true, exposedHeaders: ['X-Report-Truncated'] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 
   const swaggerConfig = new DocumentBuilder()
